@@ -978,7 +978,7 @@ function latheX(prof,seg,mat,ps,pl){const pts=prof.map(p=>new THREE.Vector2(Math
 function heliModel(interior){
   const g=new THREE.Group(),side=interior?THREE.DoubleSide:THREE.FrontSide;
   const body=mstd(0xa3aab1,{roughness:.42,metalness:.6,side}),red=mstd(0xb3221e,{roughness:.45,metalness:.35,side}),dk=mstd(0x15171a,{roughness:.6,metalness:.4}),
-    gl=new THREE.MeshStandardMaterial({color:0x6f8ea3,roughness:.05,metalness:.7,transparent:true,opacity:interior?.18:.55,side:THREE.DoubleSide,depthWrite:false});
+    gl=new THREE.MeshStandardMaterial({color:0x3d5566,roughness:.05,metalness:.75,transparent:true,opacity:interior?.38:.6,side:THREE.DoubleSide,depthWrite:false});
   const S=[[0,2.98],[.34,2.92],[.62,2.76],[.84,2.48],[.98,2.1],[1.06,1.65],[1.1,1.1],[1.1,-.6],[1.06,-1.4],[.96,-1.95],[.74,-2.35],[.48,-2.62],[.3,-2.72]];
   const sc=f=>{f.scale.set(1,1.05,.92);f.position.y=.08;return f;};
   const cab=S.filter(p=>p[1]<=1.9);g.add(sc(latheX(cab,28,body)));
@@ -1003,7 +1003,7 @@ function heliModel(interior){
   for(const z of [-1,1]){const st=box(.6,.05,.9,red);st.position.set(-6.6,.55,z*.55);g.add(st);}
   const trc=new THREE.Group();trc.position.set(-7.75,1.85,-.2);const tr=new THREE.Group();trc.add(tr);for(let i=0;i<3;i++){const b=box(.12,1.05,.03,dk);b.position.y=.5;const a=new THREE.Group();a.rotation.z=i*Math.PI*2/3;a.add(b);tr.add(a);}g.add(trc);
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,.5,12),dk);mast.position.set(-.1,1.55,0);g.add(mast);
-  const rotor=new THREE.Group();rotor.position.set(-.1,1.82,0);for(let i=0;i<5;i++){const b=box(5.4,.05,.34,dk);b.position.x=2.75;b.rotation.z=-.02;const arm=new THREE.Group();arm.rotation.y=i*Math.PI*2/5;arm.add(b);rotor.add(arm);}
+  const rotor=new THREE.Group();rotor.position.set(-.1,1.82,0);for(let i=0;i<5;i++){const b=box(4.7,.05,.32,dk);b.position.x=2.45;b.rotation.z=-.02;const arm=new THREE.Group();arm.rotation.y=i*Math.PI*2/5;arm.add(b);rotor.add(arm);}
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.26,14),dk);rotor.add(hub);g.add(rotor);
   const wheel=(x,z,r)=>{const w=wheelMesh(r,.2,0x4a4f55);w.rotation.y=Math.PI/2;w.position.set(x,-1.15+r,z);g.add(w);};
   for(const z of [-.2,.2])wheel(2.15,z,.24);const ns=box(.1,.5,.1,dk);ns.position.set(2.15,-.75,0);g.add(ns);
@@ -1022,7 +1022,7 @@ function heliModel(interior){
     const ovh=box(.9,.06,.9,pm);ovh.position.set(1.3,.95,0);it.add(ovh);
     for(const z of [-.42,.42]){const seat=box(.5,.12,.5,mstd(0x3b2f25,{roughness:.9}));seat.position.set(1.25,-.45,z);it.add(seat);const back=box(.12,.8,.5,mstd(0x3b2f25,{roughness:.9}));back.position.set(.98,-.02,z);it.add(back);
       const stick=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,6),dk);stick.position.set(1.62,-.45,z);stick.rotation.z=-.2;it.add(stick);const grip=box(.08,.12,.06,dk);grip.position.set(1.66,-.16,z);it.add(grip);}
-    const bulk=box(.06,1.7,1.9,mstd(0x2a2d31,{roughness:.8}));bulk.position.set(.75,.05,0);bulk.visible=false;it.add(bulk);
+    const bulk=box(.06,1.7,1.9,mstd(0x2a2d31,{roughness:.8}));bulk.position.set(.8,.05,0);it.add(bulk);const bdoor=box(.07,1.2,.6,mstd(0x1a1c1f));bdoor.position.set(.79,-.15,0);it.add(bdoor);
     g.add(it);g.userData.screens=scr;
     const jim=figure(Object.assign({},LOOKS.jim));jim.position.set(1.28,-1.1,-.42);const u=jim.userData;u.legL.rotation.z=1.45;u.legR.rotation.z=1.45;u.kneeL.rotation.z=-1.35;u.kneeR.rotation.z=-1.35;u.armR.rotation.z=1.1;u.elR.rotation.z=.6;u.armL.rotation.z=.6;u.elL.rotation.z=.8;if(u.blob)u.blob.visible=false;
     jim.visible=false;g.add(jim);g.userData.jim=jim;}
@@ -1050,14 +1050,14 @@ function updHeliCut(L,dt){const C=L.hcut;if(!C)return;
     else{o.vy-=30*dt;m.position.x+=o.vx*dt;m.position.y=Math.max(.2,m.position.y+o.vy*dt);m.position.z+=o.vz*dt;m.rotation.x+=dt*5;m.rotation.y+=dt*4;}
     if(o.t>=o.life){R.scene.remove(m);return false;}return true;});
   const h=R.padHeli,t=C.t;
-  for(const f of C.figs||[]){const k=clamp(t/f.arr,0,1),dx=C.hx+.35,dz=C.hz+1.5;let x=f.sx+(dx-f.sx)*k,z=f.sz+(dz-f.sz)*k;if(t>f.arr){const k2=clamp((t-f.arr)/.45,0,1);z=dz-.9*k2;x=dx;}animFig(f.m,x,z,null,dt,false);f.m.position.set(x,0,z);f.m.visible=t<f.arr+.45;}
+  const HS=h.scale.x;for(const f of C.figs||[]){const k=clamp(t/f.arr,0,1),dx=C.hx+.35*HS,dz=C.hz+1.04*HS+.5;let x=f.sx+(dx-f.sx)*k,z=f.sz+(dz-f.sz)*k;if(t>f.arr){const k2=clamp((t-f.arr)/.45,0,1);z=dz-.9*k2;x=dx;}animFig(f.m,x,z,null,dt,false);f.m.position.set(x,0,z);f.m.visible=t<f.arr+.45;}
   const sp=t<4.6?0:t<9?(t-4.6)*6.5:40;h.userData.rotor.rotation.y+=dt*sp;h.userData.tr.rotation.z+=dt*sp*1.4;
   if(h.userData.jim){h.userData.jim.visible=t>3.4&&t<12.7;const ju=h.userData.jim.userData;ju.armR.rotation.z=1.1+(t>4&&t<9?Math.sin(t*7)*.25:0);ju.armL.rotation.z=.6+(t>5&&t<8?Math.sin(t*5+1)*.3:0);}
   if(h.userData.screens)h.userData.screens.forEach((s,i)=>{const on=t>4.6+i*.55;s.m.color.setHex(on?s.c:0x050607);});
-  let y=1.15,yaw=Math.PI,pitch=0,x=C.hx,z=C.hz;
-  if(t>9){const k=t-9;y=1.15+k*k*.7+k*.4;pitch=-Math.min(.12,k*.05);}
+  let y=1.15*HS,yaw=Math.PI,pitch=0,x=C.hx,z=C.hz;
+  if(t>9){const k=t-9;y=1.15*HS+k*k*.7+k*.4;pitch=-Math.min(.12,k*.05);}
   if(t>9.6){const tx=C.hx+150,tz=C.hz+40,ta=Math.atan2(-(tz-C.hz),tx-C.hx),k=clamp((t-9.6)/3,0,1);yaw=Math.PI+angDiff(ta,Math.PI)*k*k*(3-2*k);}
-  if(t>12.6){const k=t-12.6,dir=new THREE.Vector3(150,0,40).normalize(),y0=1.15+3.6*3.6*.7+3.6*.4;x=C.hx+dir.x*(k*k*1.5+k*14);z=C.hz+dir.z*(k*k*1.5+k*14);y=y0+k*3.2;pitch=-.22;}
+  if(t>12.6){const k=t-12.6,dir=new THREE.Vector3(150,0,40).normalize(),y0=1.15*HS+3.6*3.6*.7+3.6*.4;x=C.hx+dir.x*(k*k*1.5+k*14);z=C.hz+dir.z*(k*k*1.5+k*14);y=y0+k*3.2;pitch=-.22;}
   h.position.set(x,y,z);h.rotation.set(0,yaw,pitch+(t>4.6&&t<9?Math.sin(t*30)*.004:0));}
 function heliCutCam(L,dt){const C=L.hcut,h=R.padHeli,t=C.t;
   if(t<3.7){const k=t/3.7;moveCam(new THREE.Vector3(C.hx-7+k*1.6,2.1,C.hz+5.6-k*.6),new THREE.Vector3(C.hx-.3,1.05,C.hz+2.2),dt,t<.05);}
@@ -1360,7 +1360,7 @@ function buildTop(L){camReset();R.snow=null;R.beam=null;R.boomL=null;R.dummy.sca
     const gl=spr(new THREE.SpriteMaterial({map:R.tex.glow,color:0xff2020,blending:THREE.AdditiveBlending,transparent:true,opacity:.8,depthWrite:false}),1.8);gl.position.set(cx,WH-.25,cz);sc.add(gl);
     R.lamps.push({pl,lb,gl,ph:(r+c)*.7});}
   if(L.pad){const pd=new THREE.Mesh(new THREE.PlaneGeometry(9,9),mstd(0xffffff,{map:R.tex.pad,roughness:.8}));pd.rotation.x=-Math.PI/2;pd.position.set(L.pad.x*S3,.03,L.pad.y*S3);sc.add(pd);
-    const hm=heliModel(true);hm.position.set(L.pad.x*S3,1.15,L.pad.y*S3);hm.rotation.y=Math.PI;sc.add(hm);R.padHeli=hm;
+    const hm=heliModel(true);hm.scale.setScalar(1.4);hm.position.set(L.pad.x*S3,1.15*1.4,L.pad.y*S3);hm.rotation.y=Math.PI;sc.add(hm);R.padHeli=hm;
     const mo=new THREE.DirectionalLight(0x8899cc,.5);mo.position.set(60,80,-20);sc.add(mo);}else R.padHeli=null;
   if(L.def===LEVELS[0]){const bed=new THREE.Group();const fr=box(1.1,.4,2.3,mstd(0x3d4148,{metalness:.5}));fr.position.y=.3;bed.add(fr);const mt=box(1,.18,2.2,mstd(0x8c8a80));mt.position.y=.58;bed.add(mt);const pw=box(.8,.14,.45,mstd(0xd8d6cc));pw.position.set(0,.72,-.8);bed.add(pw);bed.position.set(4.1,0,5.4);sc.add(bed);}
   const fl=new THREE.SpotLight(0xfff0dc,2.4,30,.55,.55,1.4);const ft=new THREE.Object3D();sc.add(fl);sc.add(ft);fl.target=ft;R.torch=fl;R.torchT=ft;
