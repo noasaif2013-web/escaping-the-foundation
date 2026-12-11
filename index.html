@@ -986,15 +986,15 @@ function heliModel(interior){
     for(let j=0;j<secs.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,b,c,b,d,c);}
     const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));ge.setIndex(idx);ge.computeVertexNormals();return new THREE.Mesh(ge,mat);};
   const bodyD=mstd(0x23272c,{roughness:.55,metalness:.35,side:THREE.DoubleSide});
-  const ST=[[-3.4,.5,1.45,2.05,2.4],[-2.9,.74,1.12,2.16,2.8],[-2.3,1.03,.76,2.25,3.4],[-1.5,1.18,.56,2.3,4],[1.0,1.18,.55,2.3,4],[3.0,1.18,.55,2.3,4],[3.9,1.15,.56,2.14,3.6],[4.55,1.07,.58,1.9,3.1],[5.2,.92,.62,1.62,2.7],[5.62,.7,.69,1.43,2.4],[5.93,.42,.8,1.3,2.1],[6.08,.12,.95,1.16,2]];
-  const TP=Math.PI*2;
+  const ST=[[-3.4,.5,1.45,2.05,2.4],[-2.9,.74,1.12,2.16,2.8],[-2.3,1.03,.76,2.25,3.4],[-1.5,1.18,.56,2.3,4],[1.0,1.18,.55,2.3,4],[3.0,1.18,.55,2.3,4],[3.9,1.17,.56,2.24,3.6],[4.5,1.15,.57,2.14,3.1],[5.0,1.1,.6,1.98,2.7],[5.35,.99,.64,1.82,2.4],[5.6,.82,.7,1.64,2.2],[5.78,.58,.78,1.48,2.05],[5.88,.3,.88,1.32,2],[5.93,.06,.96,1.2,2]];
+  const TP=Math.PI*2,PI=Math.PI,grow=(ss,d)=>ss.map(([x,w,yb,yt,e])=>[x,w+d,yb-d,yt+d,e]);
   g.add(loft(ST.slice(0,7),0,TP,40,bodyD));
-  g.add(loft(ST.slice(6,9),Math.PI*.86,TP+Math.PI*.14,30,bodyD));
-  g.add(loft(ST.slice(6,9),Math.PI*.14,Math.PI*.86,24,gl));
-  g.add(loft(ST.slice(8),0,TP,32,bodyD));
-  {const cap=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),bodyD);cap.position.set(6.08,1.055,0);cap.scale.set(.5,.8,1);g.add(cap);}
-  {const a=Math.atan2(1.62-2.14,5.2-3.9),len=Math.hypot(1.3,.52);const post=box(len,.07,.07,dk);post.position.set(4.55,1.92,0);post.rotation.z=a;g.add(post);
-   for(const sd of [-1,1]){const fr=box(len,.06,.06,dk);fr.position.set(4.55,1.72,sd*1.02);fr.rotation.z=a*.75;g.add(fr);}}
+  g.add(loft(ST.slice(6,12),PI*.9,TP+PI*.1,30,bodyD));
+  g.add(loft(ST.slice(6,12),PI*.1,PI*.9,28,gl));
+  g.add(loft(ST.slice(11),0,TP,32,bodyD));
+  for(const i of [7,8,9,10]){const [x,w,yb,yt,e]=ST[i];g.add(loft([[x-.02,w+.014,yb-.014,yt+.014,e],[x+.02,w+.014,yb-.014,yt+.014,e]],PI*.1,PI*.9,24,dk));}
+  for(const c of [.5,.3,.7]){g.add(loft(grow(ST.slice(6,12),.012),PI*c-.035,PI*c+.035,2,dk));}
+  g.add(loft(grow(ST.slice(6,12),.012),PI*.085,PI*.115,2,dk));g.add(loft(grow(ST.slice(6,12),.012),PI*.885,PI*.915,2,dk));
   const bel=box(6.2,.18,W-.6,dk);bel.position.set(1.2,.5,0);g.add(bel);
   const sideWin=(pts,z)=>{const sh=new THREE.Shape();const P=z<0?pts.map(p=>[-p[0],p[1]]):pts;P.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),wnd);m.position.z=z;if(z<0)m.rotation.y=Math.PI;g.add(m);};
   for(const s of [-1,1]){const z=s*1.192;
