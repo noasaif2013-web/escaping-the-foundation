@@ -135,34 +135,72 @@ function core(g){const grp=new THREE.Group();
   /* airport hotel */const ht=M('hotM',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('h','#2c3e50','#c9d1d8'),6,8),roughness:.2,metalness:.5}));box(grp,70,80,30,ht,-200,40,40);box(grp,72,2,32,MAT.white(),-200,81,40);
   const tw=tower(grp,0,0);/* trees */for(let i=0;i<80;i++){const a=rnd()*6.28,r=180+rnd()*60;const t=new THREE.Mesh(new THREE.SphereGeometry(4,8,6),S(0x3e6a32,.9));t.scale.y=1.3;t.position.set(Math.cos(a)*r,5,Math.sin(a)*r);if(Math.abs(Math.cos(a)*r)>60&&Math.abs(Math.sin(a)*r)>60)grp.add(t);}
   g.add(grp);return tw;}
+/* ---------- Frankfurt-style finger piers running airside (north, -z) from the entrance ---------- */
+function fraPiers(g,xs,z0,len,name,livs){const pm=M('pierM',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('p','#8094a2','#e8ebee'),20,1),roughness:.3,metalness:.4}));const W=34;
+  for(const px of xs){box(g,W,18,len,pm,px,9,z0-len/2);box(g,W+4,1.5,len,MAT.white(),px,18.7,z0-len/2);const hd=new THREE.Mesh(new THREE.CylinderGeometry(34,34,20,32),pm);hd.position.set(px,10,z0-len);g.add(hd);
+    for(let i=0;i<5;i++){const z=z0-70-i*(len-90)/4;for(const s of [-1,1])gate(g,px+s*W/2,z,s,0,livs[Math.floor(rnd()*livs.length)],rnd()<.2);}}
+  /* connector hall along the entrance */const x0=Math.min(...xs)-30,x1=Math.max(...xs)+30;box(g,x1-x0,22,60,M('cwF',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('f','#5a7282','#d0d6db'),12,2),roughness:.2,metalness:.5})),(x0+x1)/2,11,z0+10);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(150,22),glowMat('sg'+name,{map:ct('sg'+name,512,80,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.fillStyle='#14243e';x.font='bold 50px Arial';x.textAlign='center';x.fillText(name,w/2,58);}),roughness:.5,emissive:0xffffff},.05,.7));sg.material.emissiveMap=sg.material.map;sg.rotation.x=-Math.PI/2;sg.position.set((x0+x1)/2,22.2,z0+10);g.add(sg);}
+/* ---------- landside entrance: DXB T3-style arches over a two-level road ---------- */
+function logoTex(t,sub){return ct('logo'+t,1024,512,(x,w,h)=>{x.fillStyle='#f6c21a';x.fillRect(0,0,w,h);const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(0,0,0,.08)');x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.font='bold 220px Arial';x.textBaseline='middle';x.fillStyle='#1d4f9a';x.fillText('LL',70,300);const xw=x.measureText('LL').width+70;const cols=['#d71f26','#2a9d8f','#f07d1a','#1d4f9a','#8338ec'];
+  x.save();x.translate(xw+95,300);for(let i=0;i<5;i++){x.save();x.rotate(-.78+i*.06);x.fillStyle=cols[i];x.fillRect(-120,-14+i*0,240,22);x.restore();x.save();x.rotate(.78-i*.06);x.fillStyle=cols[4-i];x.fillRect(-120,-12,240,20);x.restore();}x.restore();
+  x.fillStyle='#1d4f9a';x.font='bold 200px Arial';x.textAlign='right';x.fillText(t,w-60,300);x.font='bold 54px Arial';x.fillText(sub,w-60,110);});}
+function entrance(g,cx,label,sub){const grp=new THREE.Group();const Z0=150,Z1=300,Hb=34,arcL=300;
+  /* processing building (check-in, security, baggage) */const cw=M('entCW',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('e','#3f6272','#d5dbe0'),14,2),roughness:.15,metalness:.55}));box(grp,arcL+140,Hb,Z1-Z0,cw,0,Hb/2,(Z0+Z1)/2);box(grp,arcL+146,2.5,Z1-Z0+6,MAT.white(),0,Hb+1.2,(Z0+Z1)/2);
+  /* the arches: quarter ellipses springing from the outer curb and landing on the roofline */
+  const ribM=M('ribM',()=>new THREE.MeshStandardMaterial({color:0xcfccc4,roughness:.55,metalness:.1}));const lit=glowMat('ribLit',{color:0xffffff,emissive:0xbfe0ff},0,1.6);
+  for(let x=-arcL/2;x<=arcL/2;x+=14){const pts=[];for(let i=0;i<=24;i++){const t=i/24*Math.PI/2;pts.push(new THREE.Vector3(0,40*Math.sin(t)+1,Z1+150*Math.cos(t)));}
+    const r=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,1.6,8,false),ribM);r.position.x=x;grp.add(r);const up=new THREE.Mesh(new THREE.BoxGeometry(1.2,.4,3),lit);up.position.set(x,.5,Z1+146);grp.add(up);
+    const ft=new THREE.Mesh(new THREE.CylinderGeometry(2.4,3,2,10),ribM);ft.position.set(x,1,Z1+150);grp.add(ft);}
+  for(const [y,z] of [[40,Z1+3],[34.5,Z1+75],[20,Z1+128]]){const bm=new THREE.Mesh(new THREE.BoxGeometry(arcL,1.4,1.4),ribM);bm.position.set(0,y,z);grp.add(bm);}
+  /* yellow sign wall at the end of the arcade */const wall=new THREE.Mesh(new THREE.BoxGeometry(110,42,7),[MAT.white(),MAT.white(),MAT.white(),MAT.white(),glowMat('logoM'+label,{map:logoTex(label,sub),emissive:0xffffff,emissiveMap:logoTex(label,sub),roughness:.5},.0,.8),S(0xf6c21a,.6)]);
+  wall.position.set(arcL/2+62,21,Z1+64);grp.add(wall);const wall2=new THREE.Mesh(new THREE.BoxGeometry(7,42,120),S(0xf6c21a,.6));wall2.position.set(arcL/2+113,21,Z1+10);grp.add(wall2);
+  /* two-level road: lower = DEPARTURES, upper deck = ARRIVALS */
+  const deckM=MAT.conc();const deck=new THREE.Mesh(new THREE.BoxGeometry(arcL+140,1.4,78),deckM);deck.position.set(0,9,Z1+45);grp.add(deck);for(let x=-arcL/2-60;x<=arcL/2+60;x+=30)for(const z of [Z1+14,Z1+76]){const c=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,8.3,10),deckM);c.position.set(x,4.15,z);grp.add(c);}
+  const rd=(y,lbl)=>{const r=new THREE.Mesh(new THREE.PlaneGeometry(52,arcL+140),new THREE.MeshStandardMaterial({map:rt(T.asphalt(),1.5,(arcL+140)/40),roughness:.9}));r.rotation.set(-Math.PI/2,0,Math.PI/2);r.position.set(0,y,Z1+52);grp.add(r);
+    const cb=new THREE.Mesh(new THREE.BoxGeometry(arcL+140,.3,22),M('curbM',()=>new THREE.MeshStandardMaterial({map:rt(T.concrete(),20,2),roughness:.8})));cb.position.set(0,y+.15,Z1+11);grp.add(cb);
+    for(const x of [-arcL/3,0,arcL/3]){const sg=new THREE.Mesh(new THREE.PlaneGeometry(26,3.2),glowMat('lvl'+lbl,{map:ct('lvl'+lbl,512,64,(c,w,h)=>{c.fillStyle=lbl==='D'?'#14243e':'#1f6b3a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 42px Arial';c.textAlign='center';c.fillText(lbl==='D'?'✈  DEPARTURES  ↗':'✈  ARRIVALS  ↘',w/2,48);}),emissive:0xffffff,roughness:.5},.15,.9));sg.material.emissiveMap=sg.material.map;sg.position.set(x,y+(lbl==='D'?6:5.5),Z1+24);grp.add(sg);}};
+  rd(.25,'D');rd(9.75,'A');const rail=new THREE.Mesh(new THREE.BoxGeometry(arcL+140,1.1,.4),MAT.white());rail.position.set(0,10.8,Z1+84);grp.add(rail);
+  /* parked cars + taxis at the curbs */for(let i=0;i<16;i++){const y=i%2?10:.3;const c=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.5,1.9),S(['#f2c21b','#ffffff','#1c1e22','#8d969e','#c0392b'][i%5],.4,.4));c.position.set(-arcL/2+20+i*18,y+.8,Z1+28+(i%3)*3.5);grp.add(c);}
+  grp.position.x=cx;g.add(grp);}
 /* ---------- build everything ---------- */
 function build(){const g=new THREE.Group();SEED=7;
-  {const sh=new THREE.Shape();sh.moveTo(-2450,-2150);sh.lineTo(2450,-2150);sh.lineTo(2450,2150);sh.lineTo(-2450,2150);sh.closePath();for(const sx of [-1,1]){const h=new THREE.Path();const a=Math.min(sx*1520,sx*1900),b=Math.max(sx*1520,sx*1900);h.moveTo(a,40-19);h.lineTo(b,40-19);h.lineTo(b,40+19);h.lineTo(a,40+19);h.closePath();sh.holes.push(h);}
-   const tg=new THREE.ShapeGeometry(sh);const uv=tg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/30,uv.getY(i)/30);const tmc=new THREE.Mesh(tg,M('tarmacS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.tarmac(),1,1),roughness:.95});GROUND.push(m);return m;}));tmc.rotation.x=-Math.PI/2;tmc.position.y=.02;g.add(tmc);}
-  {/* grass outside the airfield, with the same trench holes */const sh=new THREE.Shape();sh.moveTo(-7000,-4500);sh.lineTo(7000,-4500);sh.lineTo(7000,4500);sh.lineTo(-7000,4500);sh.closePath();const h=new THREE.Path();h.moveTo(-2450,-2150);h.lineTo(-2450,2150);h.lineTo(2450,2150);h.lineTo(2450,-2150);h.closePath();sh.holes.push(h);for(const sx of [-1,1]){const t=new THREE.Path();t.moveTo(sx>0?2450:-2460,21);t.lineTo(sx>0?2460:-2450,21);t.lineTo(sx>0?2460:-2450,59);t.lineTo(sx>0?2450:-2460,59);t.closePath();}
-   const gg=new THREE.ShapeGeometry(sh);const uv=gg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/40,uv.getY(i)/40);const gm=new THREE.Mesh(gg,M('grassS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.grass(),1,1),roughness:1});GROUND.push(m);return m;}));gm.rotation.x=-Math.PI/2;gm.position.y=0;g.add(gm);}
-  const ap=new THREE.Mesh(new THREE.PlaneGeometry(3000,1740),MAT.apron());ap.rotation.x=-Math.PI/2;ap.position.y=.05;g.add(ap);
+  {/* grass everywhere, tarmac airside */const gr=new THREE.Mesh(new THREE.PlaneGeometry(16000,12000),M('grassS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.grass(),400,300),roughness:1});GROUND.push(m);return m;}));gr.rotation.x=-Math.PI/2;gr.position.set(0,0,-600);g.add(gr);
+   const tm=new THREE.Mesh(new THREE.PlaneGeometry(4800,3400),M('tarmacS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.tarmac(),160,113),roughness:.95});GROUND.push(m);return m;}));tm.rotation.x=-Math.PI/2;tm.position.set(-50,.02,-1520);g.add(tm);
+   const ap=new THREE.Mesh(new THREE.PlaneGeometry(3800,1080),MAT.apron());ap.rotation.x=-Math.PI/2;ap.position.set(-100,.05,-370);g.add(ap);
+   const ls=new THREE.Mesh(new THREE.PlaneGeometry(4600,700),M('landM',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.concrete(),150,25),roughness:.9,color:0xd8d4cc});GROUND.push(m);return m;}));ls.rotation.x=-Math.PI/2;ls.position.set(-50,.03,520);g.add(ls);}
   const yl=M('ylane',()=>{const m=new THREE.MeshStandardMaterial({color:0xf2c21b,roughness:.7});GROUND.push(m);return m;});const lane=(x1,z1,x2,z2)=>{const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const p=new THREE.Mesh(new THREE.PlaneGeometry(len,.8),yl);p.rotation.set(-Math.PI/2,0,-a);p.position.set((x1+x2)/2,.09,(z1+z2)/2);g.add(p);};
-  for(const s of [-1,1]){lane(-1480,s*805,1480,s*805);lane(-1480,s*400,-650,s*400);lane(650,s*400,1480,s*400);lane(-1480,0,-1250,0);lane(1250,0,1480,0);lane(s*1480,-860,s*1480,860);}
-  /* T3 north + T4 south (national airline, Dubai style) */
-  const t3=dxbConcourse(g,0,-640,1120,10,'TERMINAL 3',[1,0],1);const t4=dxbConcourse(g,0,640,1120,10,'TERMINAL 4',[1,0],-1);
-  /* links from the core to T3/T4 */for(const s of [-1,1]){box(g,120,22,200,MAT.glassT(),0,11,s*450);const lv=new THREE.Mesh(new THREE.CylinderGeometry(60,60,200,32,1,true,-Math.PI/2,Math.PI),M('vault200',()=>new THREE.MeshStandardMaterial({map:rt(T.vault(),1,8),roughness:.3,metalness:.6})));lv.rotation.set(Math.PI/2,0,Math.PI/2);lv.scale.set(.45,1,1);lv.position.set(0,22,s*450);g.add(lv);}
-  /* T1 west + T2 east (international airlines, Frankfurt style) */
-  const intl=['blue','green','orange','navy','teal','purple','yellow','red'];const t1=fraTerminal(g,-480,-1,'TERMINAL 1',intl);const t2=fraTerminal(g,480,1,'TERMINAL 2',intl);
-  const tw=core(g);
-  /* landside roads: core ring to each terminal + highway to the city */
-  road(g,-280,0,-405,0,26,.22);road(g,280,0,405,0,26,.22);road(g,t1.curbX,-320,t1.curbX,320,22,.21);road(g,t2.curbX,-320,t2.curbX,320,22,.21);road(g,0,280,0,340,26,.22);road(g,0,-280,0,-340,26,.22);
-  const UGR=underground(g);
-  /* 6 runways: 3 north, 3 south */const L=4200;[-1110,-1470,-1830].forEach((z,i)=>runway(g,z,L,['09L','09C','09R'][i],['27R','27C','27L'][i]));[1110,1470,1830].forEach((z,i)=>runway(g,z,L,['09L','09C','09R'][i].replace('09','08'),['27R','27C','27L'][i].replace('27','26')));
-  for(const s of [-1,1]){taxiway(g,-2100,s*930,2100,s*930,32);for(const z of [1290,1650])taxiway(g,-2100,s*z,2100,s*z,28);for(const x of [-2050,-1300,-650,0,650,1300,2050])taxiway(g,x,s*880,x,s*1860,26);}
-  /* far ends: approach lights */for(const s of [-1,1])for(const z of [-1830,-1470,-1110,1110,1470,1830])for(let i=1;i<=12;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,24),glowMat('appL',{color:0xffffff,emissive:0xfff3c4},.1,2));b.position.set(s*(L/2+i*30),1,z);g.add(b);}
-  /* a few planes waiting on the taxiways */for(let i=0;i<5;i++){park(i%2?'nat':pick(intl),i===2,-1600+i*700,-930,0);park(i%2?pick(intl):'nat',false,1600-i*700,930,Math.PI);}
+  lane(-1980,-860,1780,-860);for(const x of [-1900,-1400,-950,-25,895,1700])lane(x,120,x,-860);
+  /* terminals behind the entrance: T1 + T2 international (Frankfurt piers), T3 + T4 national airline (Dubai concourses) */
+  const intl=['blue','green','orange','navy','teal','purple','yellow','red'];
+  fraPiers(g,[-1650,-1150],150,680,'TERMINAL 1',intl);fraPiers(g,[-700,-200],150,680,'TERMINAL 2',intl);
+  dxbConcourse(g,450,-330,880,9,'TERMINAL 3',[0,-1],0);dxbConcourse(g,1350,-330,880,9,'TERMINAL 4',[0,-1],0);
+  /* the landside entrance building with arches, one per terminal */entrance(g,-1400,'T1','TERMINAL 1');entrance(g,-450,'T2','TERMINAL 2');entrance(g,450,'T3','TERMINAL 3');entrance(g,1350,'T4','TERMINAL 4');
+  /* link between the entrance buildings */box(g,3700,20,120,M('cwF',()=>null),-25,10,180);
+  const tw=tower(g,0,-420);
+  /* landside roads: highway from the city -> roundabout -> perimeter road -> ramps up to arrivals */
+  road(g,0,560,0,4200,40,.24);const rb=new THREE.Mesh(new THREE.RingGeometry(45,75,48),M('ringM',()=>{const m=new THREE.MeshStandardMaterial({color:0x34373a,roughness:.9});GROUND.push(m);return m;}));rb.rotation.x=-Math.PI/2;rb.position.set(0,.26,560);g.add(rb);
+  road(g,-2150,500,2050,500,30,.22);road(g,-2150,500,-2150,352,30,.23);road(g,2050,500,2050,352,30,.23);road(g,-1900,352,-2150,352,52,.23);road(g,1800,352,2050,352,52,.23);road(g,0,500,0,400,30,.25);
+  for(const s of [-1,1]){/* ramps from the perimeter road up to the arrivals deck */const x0=s>0?1800:-1880,x1=s>0?2100:-2180;const len=Math.abs(x1-x0),a=Math.atan2(9.5,len);const rp=new THREE.Mesh(new THREE.BoxGeometry(len/Math.cos(a),1.2,40),MAT.conc());rp.position.set((x0+x1)/2,4.8,430);rp.rotation.z=s>0?-a:a;g.add(rp);
+    const dk=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x0-(s>0?1660:-1700)),1.4,78),MAT.conc());dk.position.set(((s>0?1660:-1700)+x0)/2,9,345);g.add(dk);}
+  /* parking garages, hotel, Frankfurt red-brick oval garage */
+  const gm=M('garM',()=>new THREE.MeshStandardMaterial({map:rt(T.garage(),6,2),roughness:.85}));for(const x of [-1600,-900,900,1600]){box(g,320,26,140,gm,x,13,640);box(g,320,1,140,S(0x7c7a76,.9),x,26.5,640);}
+  const ov=new THREE.Mesh(new THREE.CylinderGeometry(1,1,30,48),M('ovM',()=>new THREE.MeshStandardMaterial({map:rt(T.brick(),24,2),roughness:.9})));ov.scale.set(140,1,70);ov.position.set(-330,15,700);g.add(ov);
+  const ht=M('hotM',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('h','#2c3e50','#c9d1d8'),6,8),roughness:.2,metalness:.5}));box(g,90,90,36,ht,330,45,680);box(g,92,2,38,MAT.white(),330,91,680);
+  /* Los Liberty metro: elevated line + gold station at the entrance */const gd=M('gdM',()=>new THREE.MeshStandardMaterial({color:0xd4a843,roughness:.3,metalness:.85}));const via=new THREE.Mesh(new THREE.BoxGeometry(4600,2,10),MAT.conc());via.position.set(0,14,790);g.add(via);for(let x=-2300;x<=2300;x+=40){const p=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,13,10),MAT.conc());p.position.set(x,6.5,790);g.add(p);}
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(12,12,120,28,1,true,0,Math.PI),gd);sh.rotation.set(0,0,Math.PI/2);sh.scale.set(.8,1,1);sh.position.set(0,15,790);sh.material.side=THREE.DoubleSide;g.add(sh);const bg=new THREE.Mesh(new THREE.BoxGeometry(14,14,180),MAT.glassT());bg.position.set(0,16,690);g.add(bg);
+  /* 6 runways, all on the far (north) side so the city side stays open */const L=4200,RZ=[-1150,-1500,-1850,-2200,-2550,-2900];RZ.forEach((z,i)=>runway(g,z,L,['09L','09C','09R','08L','08C','08R'][i],['27R','27C','27L','26R','26C','26L'][i]));
+  g.children.forEach(o=>{});for(const z of [-980,-1325,-1675,-2025,-2375,-2725])taxiway(g,-2150,z,2050,z,28);for(const x of [-2100,-1300,-500,300,1100,1950])taxiway(g,x,-900,x,-2950,26);
+  for(const s of [-1,1])for(const z of RZ)for(let i=1;i<=12;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,24),glowMat('appL',{color:0xffffff,emissive:0xfff3c4},.1,2));b.position.set(-50+s*(L/2+i*30),1,z);g.add(b);}
+  for(let i=0;i<5;i++){park(i%2?'nat':pick(intl),i===2,-1700+i*800,-980,0);}
   buildParked(g);
-  /* moving planes: one landing on 09C (north), one taking off from 26C (south) */
-  const movers=[];const mk=(lk,big)=>{const m=new THREE.Mesh(planeGeo(lk,big),planeMat());g.add(m);return m;};movers.push({m:mk('nat',true),kind:'land',z:-1470,t0:0});movers.push({m:mk('blue',false),kind:'off',z:1470,t0:18});movers.push({m:mk('orange',false),kind:'land',z:-1830,t0:30});
+  /* the national airline uses big 4-engine jets too; moving traffic */
+  const movers=[];const mk=(lk,big)=>{const m=new THREE.Mesh(planeGeo(lk,big),planeMat());g.add(m);return m;};movers.push({m:mk('nat',true),kind:'land',z:-1500,t0:0});movers.push({m:mk('blue',false),kind:'off',z:-1850,t0:18});movers.push({m:mk('orange',false),kind:'land',z:-2550,t0:30});movers.push({m:mk('nat',false),kind:'off',z:-2900,t0:44});
+  const UGR=underground(g);
   g.userData={tower:tw,movers,UG:UGR.UG,update:t=>{UGR.update(t);tw.userData.beacon.visible=(t%1.5)<.75;for(const mv of movers){const T=60,p=((t+mv.t0)%T)/T;const m=mv.m;
-      if(mv.kind==='land'){/* approach from the west, flare, roll out, slow down */const x=-7000+p*9000;let y=0;const td=-1800;if(x<td)y=Math.min(600,(td-x)*.052);let xx=x;if(x>td){const d=x-td;xx=td+d*(1-Math.min(.75,d/4000));}m.position.set(xx,y,mv.z);m.rotation.set(0,0,x<td?.05:0);}
-      else{/* take off towards the west */const d=p*8000;const x=2000-Math.min(d,8000);let y=0;if(d>2200)y=(d-2200)*.12;m.position.set(x,y,mv.z);m.rotation.set(0,Math.PI,d>2200?.12:0);}}}};
+      if(mv.kind==='land'){const x=-7000+p*9000;let y=0;const td=-1800;if(x<td)y=Math.min(600,(td-x)*.052);let xx=x;if(x>td){const d=x-td;xx=td+d*(1-Math.min(.75,d/4000));}m.position.set(xx,y,mv.z);m.rotation.set(0,0,x<td?.05:0);}
+      else{const d=p*8000;const x=2000-Math.min(d,8000);let y=0;if(d>2200)y=(d-2200)*.12;m.position.set(x,y,mv.z);m.rotation.set(0,Math.PI,d>2200?.12:0);}}}};
   return g;}
 function pick(a){return a[Math.floor(rnd()*a.length)];}
 function setNight(on){for(const [m,d,n] of NIGHT){m.emissiveIntensity=on?n:d;}for(const l of LIGHTS)l.opacity=on?1:0;}
@@ -175,17 +213,6 @@ function apmCar(lead,tail){const g=new THREE.Group();const tx=ct('apmS',512,128,
   for(const [e,on] of [[1,lead],[-1,tail]])if(on){const n=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,10,0,Math.PI*2,0,Math.PI/2),M('apmN',()=>new THREE.MeshStandardMaterial({color:0xf2f4f6,roughness:.3,metalness:.3})));n.rotation.z=-e*Math.PI/2;n.scale.set(1,1.4,1);n.position.set(e*5.5,2,0);g.add(n);
     const ws=new THREE.Mesh(new THREE.BoxGeometry(.1,1.1,2.2),M('apmW',()=>new THREE.MeshStandardMaterial({color:0x10202e,roughness:.1,metalness:.5})));ws.position.set(e*6.7,2.4,0);g.add(ws);}
   return g;}
-function apmLine(UG,ax,az,bx,bz,y,name){/* shuttle line with stations at both ends + hub in the middle */const len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax);const grp=new THREE.Group();
-  const tm=M('tunM',()=>new THREE.MeshStandardMaterial({color:0x2f7fe0,emissive:0x0a2a5a,roughness:.6,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));
-  for(const off of [-3.2,3.2]){const t=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,len,20,1,true),tm);t.rotation.z=Math.PI/2;t.position.set(len/2,y+2.5,off);grp.add(t);const r=new THREE.Mesh(new THREE.BoxGeometry(len,.25,2.2),M('apmTrack',()=>new THREE.MeshStandardMaterial({color:0x6a6f75,roughness:.6})));r.position.set(len/2,y+.4,off);grp.add(r);}
-  const stM=glowMat('stM',{color:0xdfe6ec,emissive:0xbfe6ff,roughness:.4},.2,1.0);for(const s of [0,len/2,len]){const st=new THREE.Mesh(new THREE.BoxGeometry(70,8,24),stM);st.position.set(s,y+3.6,0);grp.add(st);
-    const pl=new THREE.Mesh(new THREE.BoxGeometry(66,.6,6),M('platM',()=>new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.7})));pl.position.set(s,y+.8,0);grp.add(pl);
-    if(s!==len/2){const sh=new THREE.Mesh(new THREE.BoxGeometry(14,-y,10),M('shaftM',()=>new THREE.MeshStandardMaterial({color:0x9fd0d8,roughness:.1,transparent:true,opacity:.55,depthWrite:false})));sh.position.set(s,y/2,9);grp.add(sh);}}
-  const trains=[];for(const off of [-3.2,3.2]){const tr=new THREE.Group();for(let i=0;i<3;i++){const c=apmCar(i===0,i===2);c.position.x=-i*11.6;tr.add(c);}tr.position.set(0,y+.5,off);grp.add(tr);trains.push(tr);}
-  grp.position.set(ax,0,az);grp.rotation.y=-ang;UG.add(grp);
-  /* move: end -> hub (stop) -> end (stop) and back, the two trains opposite */
-  const leg=22,dw=8,cyc=4*(leg+dw);const posAt=t=>{t=((t%cyc)+cyc)%cyc;const seg=Math.floor(t/(leg+dw)),u=t-seg*(leg+dw);const k=u<leg?(1-Math.cos(Math.PI*u/leg))/2:1;const pts=[0,.5,1,.5,0];const a=pts[seg],b=pts[seg+1];return {s:(a+(b-a)*k)*len,dir:b>a?1:-1};};
-  return t=>{trains.forEach((tr,i)=>{const p=posAt(t+i*cyc/2);tr.position.x=p.s;tr.rotation.y=p.dir>0?0:Math.PI;});};}
 function roadTunnel(g,UG,s,z){/* highway from the city at grade -> ramp down outside the apron -> tunnel under apron/terminal -> rises at the core ring */const y=-11,W=36;
   const rampOut=[s*1900,s*1520],rampIn=[s*620,s*330];
   /* outer ramp, retaining walls and portal (visible) */const rl=Math.abs(rampOut[0]-rampOut[1]),ra=Math.atan2(-y,rl);const rp=new THREE.Mesh(new THREE.PlaneGeometry(rl/Math.cos(ra),W),new THREE.MeshStandardMaterial({map:rt(T.asphalt(),1,1),roughness:.9}));rp.material.map.repeat.set(1,rl/40);
@@ -198,14 +225,19 @@ function roadTunnel(g,UG,s,z){/* highway from the city at grade -> ramp down out
   /* inner ramp up into the core */const il=Math.abs(rampIn[0]-rampIn[1]),ia=Math.atan2(-y,il);const ir=new THREE.Mesh(new THREE.PlaneGeometry(il/Math.cos(ia),W),M('rtunRoad',()=>null));const ig=new THREE.Group();ir.rotation.set(-Math.PI/2,0,0);ig.add(ir);ig.position.set((rampIn[0]+rampIn[1])/2,y/2,z);ig.rotation.set(0,0,s>0?-ia:ia);UG.add(ig);
   const ip=new THREE.Mesh(new THREE.BoxGeometry(4,5,W+6),MAT.conc());ip.position.set(rampIn[1]+s*4,2.5,z);g.add(ip);
   /* at-grade highway to the city */road(g,s*1900,z,s*3600,z,W,.24);}
+function apmLine(UG,xs,z,y){/* shuttle along x under the entrance building, stopping at every terminal */const x0=xs[0],len=xs[xs.length-1]-x0;const grp=new THREE.Group();
+  const tm=M('tunM',()=>new THREE.MeshStandardMaterial({color:0x2f7fe0,emissive:0x0a2a5a,roughness:.6,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));
+  for(const off of [-3.2,3.2]){const t=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,len,20,1,true),tm);t.rotation.z=Math.PI/2;t.position.set(len/2,y+2.5,off);grp.add(t);const r=new THREE.Mesh(new THREE.BoxGeometry(len,.25,2.2),M('apmTrack',()=>new THREE.MeshStandardMaterial({color:0x6a6f75,roughness:.6})));r.position.set(len/2,y+.4,off);grp.add(r);}
+  const stM=glowMat('stM',{color:0xdfe6ec,emissive:0xbfe6ff,roughness:.4},.2,1.0);for(const sx of xs){const s=sx-x0;const st=new THREE.Mesh(new THREE.BoxGeometry(70,8,24),stM);st.position.set(s,y+3.6,0);grp.add(st);
+    const sh=new THREE.Mesh(new THREE.BoxGeometry(14,-y,10),M('shaftM',()=>new THREE.MeshStandardMaterial({color:0x9fd0d8,roughness:.1,transparent:true,opacity:.55,depthWrite:false})));sh.position.set(s,y/2,9);grp.add(sh);}
+  const trains=[];for(const off of [-3.2,3.2]){const tr=new THREE.Group();for(let i=0;i<3;i++){const c=apmCar(i===0,i===2);c.position.x=-i*11.6;tr.add(c);}tr.position.set(0,y+.5,off);grp.add(tr);trains.push(tr);}
+  grp.position.set(x0,0,z);UG.add(grp);const stops=xs.map(x=>x-x0),seq=stops.concat(stops.slice(1,-1).reverse());const leg=20,dw=7,cyc=seq.length*(leg+dw);
+  const posAt=t=>{t=((t%cyc)+cyc)%cyc;const i=Math.floor(t/(leg+dw)),u=t-i*(leg+dw);const a=seq[i],b=seq[(i+1)%seq.length];const k=u<leg?(1-Math.cos(Math.PI*u/leg))/2:1;return {s:a+(b-a)*k,dir:b>a?1:-1};};
+  return t=>{trains.forEach((tr,i)=>{const p=posAt(t+i*cyc/2);tr.position.x=p.s;tr.rotation.y=p.dir>0?0:Math.PI;});};}
 function underground(g){const UG=new THREE.Group();UG.visible=false;const upd=[];
-  upd.push(apmLine(UG,-480,0,480,0,-18,'A'));upd.push(apmLine(UG,0,-640,0,640,-30,'B'));
-  /* landside hub: big glowing interchange box under the core */const hub=new THREE.Mesh(new THREE.BoxGeometry(140,40,140),glowMat('hubM',{color:0xe9e3d6,emissive:0xbfe6ff,roughness:.5,transparent:true,opacity:.35,depthWrite:false},.1,.6));hub.position.set(0,-22,0);UG.add(hub);
-  /* metro line from Los Liberty + intercity rail station */for(const [z,y,col,name] of [[90,-44,0xd4a843,'metro'],[-90,-44,0xd71f26,'rail']]){const t=new THREE.Mesh(new THREE.CylinderGeometry(6,6,3400,20,1,true),M('mt'+name,()=>new THREE.MeshStandardMaterial({color:col,roughness:.6,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide})));t.rotation.z=Math.PI/2;t.position.set(1700,y,z);UG.add(t);
-    const st=new THREE.Mesh(new THREE.BoxGeometry(220,12,40),glowMat('st'+name,{color:col,emissive:col,roughness:.5},.15,.7));st.position.set(0,y,z);UG.add(st);const sh=new THREE.Mesh(new THREE.BoxGeometry(20,-y-20,20),M('shaftM',()=>null));sh.position.set(0,(y+(-20))/2,z*.6);UG.add(sh);}
-  roadTunnel(g,UG,1,-40);roadTunnel(g,UG,-1,-40);
-  label(UG,'AIRPORT TRAIN LINE A · T1 ↔ HUB ↔ T2',-240,30,-30,320);label(UG,'AIRPORT TRAIN LINE B · T3 ↔ HUB ↔ T4',40,30,-330,320);label(UG,'LANDSIDE HUB (cars · metro · trains)',0,60,0,300);
-  label(UG,'METRO FROM LOS LIBERTY CITY',900,-10,110,300);label(UG,'INTERCITY RAIL STATION',900,-10,-120,260);label(UG,'HIGHWAY TUNNEL → CITY',1100,25,-40,260);label(UG,'HIGHWAY TUNNEL → CITY',-1100,25,-40,260);
+  upd.push(apmLine(UG,[-1400,-450,450,1350],230,-18));
+  /* tunnels from the entrance stations out under each terminal (people movers to the far gates) */for(const [x,len] of [[-1650,680],[-1150,680],[-700,680],[-200,680],[450,880],[1350,880]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(3,3,len,16,1,true),M('tunM',()=>null));t.rotation.x=Math.PI/2;t.position.set(x,-14,150-len/2);UG.add(t);}
+  label(UG,'AIRPORT TRAIN · T1 ↔ T2 ↔ T3 ↔ T4',0,30,230,360);label(UG,'TUNNELS OUT TO THE GATES',900,30,-300,260);
   g.add(UG);return {UG,update:t=>upd.forEach(f=>f(t))};}
 function setXray(on,UG){UG.visible=on;for(const m of GROUND){m.transparent=on;m.opacity=on?.06:1;m.depthWrite=!on;m.needsUpdate=true;}}
 
