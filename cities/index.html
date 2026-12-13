@@ -34,4 +34,26 @@ document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.tar
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
 const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;if(LL&&LL.userData.update)LL.userData.update(t);if(IS&&IS.visible)IS.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
 window.__show=show;window.__setT=v=>{if(LL)LL.userData.update(v);if(IS)IS.userData.update(v);};
+
+window.WALK_SPEED=25;
+/* first-person walk mode: WASD + mouse, L or click to lock the mouse */
+(()=>{const W={on:false,yaw:0,pitch:0,k:{}},base=window.WALK_SPEED||4;const ui=document.getElementById('ui');
+ const btn=document.createElement('button');btn.textContent='Walk mode (WASD) - off';btn.style.marginTop='10px';btn.style.background='#1f6b3a';(document.getElementById('list')||ui).appendChild(btn);
+ const help=document.createElement('div');help.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font:600 13px Arial;padding:8px 14px;border-radius:6px;display:none;z-index:5;text-align:center';
+ help.innerHTML='WASD move · Mouse look · Shift run · Space up / C down · <b>L</b> or click = lock mouse · Esc = free mouse';document.body.appendChild(help);
+ const ch=document.createElement('div');ch.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000;display:none;z-index:5';document.body.appendChild(ch);
+ const cv=ren.domElement;
+ function setWalk(on){W.on=on;btn.textContent='Walk mode (WASD) - '+(on?'on':'off');btn.style.background=on?'#d71f1a':'#1f6b3a';help.style.display=on?'block':'none';ch.style.display=on?'block':'none';ctl.enableRotate=!on;ctl.enablePan=!on;ctl.enableZoom=!on;ctl.autoRotate=false;
+  if(on){const d=new THREE.Vector3();cam.getWorldDirection(d);W.yaw=Math.atan2(-d.x,-d.z);W.pitch=Math.asin(Math.max(-1,Math.min(1,d.y)));cv.requestPointerLock&&cv.requestPointerLock();}else{document.exitPointerLock&&document.exitPointerLock();}}
+ btn.onclick=()=>setWalk(!W.on);
+ cv.addEventListener('click',()=>{if(W.on&&document.pointerLockElement!==cv)cv.requestPointerLock();});
+ addEventListener('keydown',e=>{W.k[e.code]=true;if(e.code==='KeyL'){if(!W.on)setWalk(true);else cv.requestPointerLock();}if(W.on&&['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>{W.k[e.code]=false;});
+ addEventListener('mousemove',e=>{if(!W.on||document.pointerLockElement!==cv)return;W.yaw-=e.movementX*.0022;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-e.movementY*.0022));});
+ /* touch: drag to look, two-finger hold to move forward */
+ let tl=null;cv.addEventListener('touchstart',e=>{if(!W.on)return;tl=[e.touches[0].clientX,e.touches[0].clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchmove',e=>{if(!W.on||!tl)return;const t=e.touches[0];W.yaw-=(t.clientX-tl[0])*.005;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-(t.clientY-tl[1])*.005));tl=[t.clientX,t.clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchend',e=>{W.k.TouchFwd=e.touches.length>1;if(!e.touches.length)tl=null;},{passive:true});
+ let last=performance.now();(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(W.on){const fw=new THREE.Vector3(-Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),-Math.cos(W.yaw)*Math.cos(W.pitch));const flat=new THREE.Vector3(-Math.sin(W.yaw),0,-Math.cos(W.yaw)),rt=new THREE.Vector3(Math.cos(W.yaw),0,-Math.sin(W.yaw));
+   const sp=base*(W.k.ShiftLeft||W.k.ShiftRight?4:1)*dt,mv=new THREE.Vector3();if(W.k.KeyW||W.k.ArrowUp||W.k.TouchFwd)mv.add(flat);if(W.k.KeyS||W.k.ArrowDown)mv.sub(flat);if(W.k.KeyD||W.k.ArrowRight)mv.add(rt);if(W.k.KeyA||W.k.ArrowLeft)mv.sub(rt);if(mv.lengthSq())mv.normalize().multiplyScalar(sp);
+   if(W.k.Space)mv.y+=sp;if(W.k.KeyC)mv.y-=sp;cam.position.add(mv);ctl.target.copy(cam.position).add(fw);}requestAnimationFrame(f);})(last);
+ window.__walk=setWalk;})();
+
 </script></body></html>
