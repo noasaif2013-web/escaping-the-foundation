@@ -1,16 +1,20 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - City Models</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;font-family:Inter,Arial,sans-serif}
 #ui{position:fixed;left:16px;top:14px;color:#e9ecef;z-index:2}#ui h1{margin:0 0 4px;font:700 20px Arial;letter-spacing:.5px}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 10px;font-size:13px;color:#aab2bb}
-#ui button{display:block;margin:6px 0;padding:9px 14px;min-width:270px;text-align:left;background:rgba(20,22,28,.85);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:6px;font:600 14px Arial;cursor:pointer}
+#ui button{display:block;margin:5px 0;padding:7px 14px;min-width:270px;text-align:left;background:rgba(20,22,28,.85);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:6px;font:600 14px Arial;cursor:pointer}
 #ui button.on{background:#d71f1a;border-color:#d71f1a}#ui button small{display:block;font-weight:400;color:#c9cfd6;font-size:12px;margin-top:2px}#hint{position:fixed;right:16px;bottom:12px;color:#9aa3ad;font-size:12px}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 16px Arial;background:#0b0d12;z-index:3}</style></head><body>
 <div id="load">Building cities...</div>
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>City models (preview, not in the intro yet)</p>
 <button data-v="ll" class="on">Los Liberty<small>Downtown: New York x Dubai</small></button>
 <button data-v="llst">Los Liberty: Street level<small>Bodegas, barbers, delis</small></button>
+<button data-v="llm">Los Liberty: Metro<small>Dubai-style metro, gold stations</small></button>
+<button data-v="llb">Los Liberty: Bus Station<small>Terminal and city buses</small></button>
 <button data-v="svd">Saint Valentine: Downtown<small>Modern, Chicago style, on Gold Lake</small></button>
 <button data-v="svo">Saint Valentine: Old Town<small>Old fashioned, Vilnius style</small></button>
 <button data-v="svg">Saint Valentine + Gold Lake<small>Whole city from above</small></button>
+<button data-v="isl">Island Railway<small>Trains through every city</small></button>
+<button data-v="rail">Los Liberty Central Station<small>Intercity trains</small></button>
 <button id="spin">Auto-rotate: on</button></div>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="cities.js"></script>
@@ -18,16 +22,16 @@
 const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
 const sc=new THREE.Scene();
 {const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1d2d58');g.addColorStop(.45,'#6a6a9a');g.addColorStop(.62,'#e59a6a');g.addColorStop(.7,'#ffd49a');g.addColorStop(1,'#ffd49a');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
- const sky=new THREE.Mesh(new THREE.SphereGeometry(6000,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));sc.add(sky);}
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(40000,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));sc.add(sky);}
 sc.fog=new THREE.Fog(0xe8a878,900,4200);
 sc.add(new THREE.HemisphereLight(0xffe0c0,0x30384a,.75));const sun=new THREE.DirectionalLight(0xffc890,1.35);sun.position.set(-900,700,500);sc.add(sun);const fill=new THREE.DirectionalLight(0x8aa4ff,.35);fill.position.set(800,400,-600);sc.add(fill);
-const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,2,12000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.49;
-let LL,SV;const V={ll:{p:[900,520,1000],t:[0,40,-160],o:'LL'},llst:{p:[-575,6,-139],t:[-470,5,-152],o:'LL'},svd:{p:[640,260,480],t:[150,50,-40],o:'SV'},svo:{p:[-120,220,380],t:[-480,10,-20],o:'SV'},svg:{p:[700,1200,1500],t:[-100,0,0],o:'SV'}};
-function show(k){const v=V[k];LL.visible=v.o==='LL';SV.visible=v.o==='SV';cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
-setTimeout(()=>{LL=CITY.losLiberty();SV=CITY.saintValentine();sc.add(LL);sc.add(SV);show('ll');document.getElementById('load').remove();},30);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,2,90000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=!/notspin/.test(location.hash);ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.49;
+let LL,SV,IS;const O=CITY.SV_OFF;const V={ll:{p:[900,520,1000],t:[0,40,-160],o:'LL'},llst:{p:[-575,6,-139],t:[-470,5,-152],o:'LL'},llm:{p:[476,32,-95],t:[476,12,-215],o:'LL'},llb:{p:[-340,48,-290],t:[-374,2,-328],o:'LL'},svd:{p:[640+O[0],260,480+O[1]],t:[150+O[0],50,-40+O[1]],o:'SV'},svo:{p:[-120+O[0],220,380+O[1]],t:[-480+O[0],10,-20+O[1]],o:'SV'},svg:{p:[700+O[0],1200,1500+O[1]],t:[-100+O[0],0,O[1]],o:'SV'},isl:{p:[1400,5600,4600],t:[300,0,-1700],o:'ALL',fog:60000},rail:{p:[200,45,-760],t:[0,6,-690],o:'ALL',fog:9000}};
+function show(k){const v=V[k];LL.visible=v.o==='LL'||v.o==='ALL';SV.visible=v.o==='SV'||v.o==='ALL';IS.visible=v.o==='ALL';IS.getObjectByName('labels').visible=k==='isl';sc.fog.far=v.fog||4200;sc.fog.near=v.fog?v.fog*.3:900;cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+setTimeout(()=>{LL=CITY.losLiberty();SV=CITY.saintValentine();SV.position.set(O[0],0,O[1]);IS=CITY.island();sc.add(LL);sc.add(SV);sc.add(IS);show('ll');document.getElementById('load').remove();},30);
 document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-(function f(){ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
-window.__show=show;
+const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;if(LL&&LL.userData.update)LL.userData.update(t);if(IS&&IS.visible)IS.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
+window.__show=show;window.__setT=v=>{if(LL)LL.userData.update(v);if(IS)IS.userData.update(v);};
 </script></body></html>
