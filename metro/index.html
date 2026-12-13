@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - Los Liberty Metro Models</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9cc8ea;font-family:Arial,sans-serif}
+#ui{position:fixed;left:16px;top:14px;color:#fff;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.5)}#ui h1{margin:0 0 4px;font:700 20px Arial}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 10px;font-size:13px}
+#ui button{display:block;margin:5px 0;padding:8px 14px;min-width:230px;text-align:left;background:rgba(20,22,28,.82);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font:600 14px Arial;cursor:pointer;text-shadow:none}
+#ui button.on{background:#d71f1a;border-color:#d71f1a}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
+<div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Los Liberty Metro models</p>
+<button data-v="st" class="on">Metro station</button><button data-v="pl">Platform (inside)</button><button data-v="tr">Metro train</button><button data-v="fr">Train front</button><button data-v="bs">Bus stop</button><button id="spin">Auto-rotate: on</button></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="metro.js"></script>
+<script>
+const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.72;document.body.appendChild(ren.domElement);
+const sc=new THREE.Scene();
+{const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#3f7fc4');g.addColorStop(.5,'#9cc8ea');g.addColorStop(.62,'#e6eef2');g.addColorStop(1,'#e6eef2');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ sc.add(new THREE.Mesh(new THREE.SphereGeometry(3000,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false})));
+ const pm=new THREE.PMREMGenerator(ren);const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(100,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide})));sc.environment=pm.fromScene(es).texture;}
+sc.fog=new THREE.Fog(0xb9d3e6,700,2600);
+sc.add(new THREE.HemisphereLight(0xdfefff,0x9a8a70,.35));const sun=new THREE.DirectionalLight(0xfff1dc,1.5);sun.position.set(120,200,90);sc.add(sun);
+const tx=(k,w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t;};
+const pl=(w,d,m,x,y,z)=>{const g=new THREE.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);const me=new THREE.Mesh(g,m);me.position.set(x,y,z);sc.add(me);return me;};
+const asp=tx('a',256,256,(x,w,h)=>{x.fillStyle='#3a3c3f';x.fillRect(0,0,w,h);for(let i=0;i<3000;i++){x.fillStyle='rgba(255,255,255,'+Math.random()*.05+')';x.fillRect(Math.random()*w,Math.random()*h,1,1);}x.fillStyle='#eee';for(let i=0;i<4;i++)x.fillRect(i*64,h*.25,34,3),x.fillRect(i*64,h*.75,34,3);});asp.repeat.set(30,1);
+pl(1200,26,new THREE.MeshStandardMaterial({map:asp,roughness:.9}),0,.02,0);
+const sw=tx('s',128,128,(x,w,h)=>{x.fillStyle='#cfc8bb';x.fillRect(0,0,w,h);x.strokeStyle='rgba(0,0,0,.15)';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,h);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(w,i*32);x.stroke();}});sw.repeat.set(150,2);
+for(const s of [-1,1])pl(1200,12,new THREE.MeshStandardMaterial({map:sw,roughness:.95}),0,.1,s*19);
+pl(3000,3000,new THREE.MeshStandardMaterial({color:0xc9b892,roughness:1}),0,-.05,0);
+/* palms + background towers */
+const pm2=new THREE.MeshStandardMaterial({color:0x3b7a35,roughness:.9}),trk=new THREE.MeshStandardMaterial({color:0x8a6a48,roughness:.9});
+for(let x=-300;x<=300;x+=24)for(const s of [-1,1]){if(Math.abs(x+16)<14&&1)continue;const g=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,9,7),trk);t.position.y=4.5;g.add(t);for(let i=0;i<8;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(3.6,.08,.7),pm2);const a=i/8*6.28;f.position.set(Math.cos(a)*1.6,8.8,Math.sin(a)*1.6);f.rotation.set(0,-a,-.35);g.add(f);}g.position.set(x+12,0,s*14);sc.add(g);}
+const gl=[0x6f9fc0,0x9fc4d6,0x88a9bc,0x5c86a8];for(let i=0;i<34;i++){const s=i%2?1:-1,h=60+Math.random()*190,w=20+Math.random()*16;const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshStandardMaterial({color:gl[i%4],roughness:.2,metalness:.5,envMapIntensity:.5}));m.position.set(-420+i*26,h/2,s*(60+Math.random()*80));sc.add(m);}
+/* metro */
+const Y=16;const gw=METRO.guideway(1100,Y,32,x=>Math.abs(x)<26);sc.add(gw);const st=METRO.station({Y,name:'LIBERTY SQUARE'});sc.add(st);
+const tA=METRO.train(5);tA.position.set(36,Y,2.1);sc.add(tA);const tB=METRO.train(5);tB.position.set(-100,Y,-2.1);tB.rotation.y=Math.PI;sc.add(tB);
+const stop=METRO.busStop();stop.position.set(40,0,15.4);stop.rotation.y=Math.PI;sc.add(stop);const bus=METRO.bus();bus.position.set(38,0,9.4);bus.rotation.y=Math.PI;sc.add(bus);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.3,6000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=!/notspin/.test(location.hash);ctl.autoRotateSpeed=.5;ctl.maxPolarAngle=Math.PI*.495;
+const V={st:{p:[95,48,92],t:[0,12,0]},pl:{p:[-30,Y+2.7,7.5],t:[10,Y+2.4,3]},tr:{p:[30,Y+9,34],t:[0,Y+2,2]},fr:{p:[60,Y+3.2,9],t:[46,Y+2.2,2.1]},bs:{p:[52,4,26],t:[38,1.6,13]}};
+function show(k){const v=V[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('st');
+document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;
+ /* train B runs through, train A waits then departs */
+ const sB=((t*14)%700);tB.position.x=-350+sB;
+ const cyc=t%40;tA.position.x=cyc<14?36:36-Math.pow(cyc-14,2)*.35;if(tA.position.x<-420)tA.position.x=-420;
+ ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
+window.__show=show;
+</script></body></html>
