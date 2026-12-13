@@ -112,12 +112,24 @@ function mallDistrict(B,M,r){
   /* grand entrances: west (toward the Spire) and north */
   for(const [ex,ez,ry] of [[cx0,-170,Math.PI/2],[(cx0+cx1)/2,cz0,0]]){B.add(geoBox(),M.stoneW,ex,15,ez,ry,0,0,48,30,14);const arch=new THREE.TorusGeometry(14,2.4,8,24,Math.PI);B.add(arch,M.gold,ex+(ry?-7:0),16,ez+(ry?0:-7),ry,0,0);B.add(boxUV(26,16,2,4,4),'mallGlass',ex+(ry?-7.5:0),8,ez+(ry?0:-7.5),ry);
     for(const s of [-1,1]){const px=ex+(ry?-16:s*20),pz=ez+(ry?s*20:-16);B.add(new THREE.CylinderGeometry(1.6,1.8,18,16),M.stoneW,px,9,pz);palmAt(B,M,px+(ry?-8:0),pz+(ry?0:-8),1.2,r()*6);}}
-  /* waterfront promenade between mall and lake */ground(B,M.stone,(cx0+cx1)/2-60,-22,330,22,.42,4);
-  /* ---- the Liberty Fountain lake ---- */const LX=85,LZ=39,RX=150,RZ=58;{const sh=new THREE.Shape();sh.absellipse(0,0,RX,RZ,0,Math.PI*2,false,0);const lg=new THREE.ShapeGeometry(sh,64);lg.rotateX(-Math.PI/2);B.add(lg,M.water,LX,.46,LZ);
-    const rim=new THREE.RingGeometry(1,1.04,96);rim.rotateX(-Math.PI/2);B.add(rim,M.stoneW,LX,.5,LZ,0,0,0,RX,1,RZ);
-    for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=LX+Math.cos(a)*(RX+6),z=LZ+Math.sin(a)*(RZ+6);if(z<-30||inLot(x,z))continue;B.add(new THREE.CylinderGeometry(.12,.15,5,6),M.steel,x,2.5,z);B.add(new THREE.SphereGeometry(.45,8,6),M.glowWarm,x,5.2,z);}
-    /* boardwalk across the lake to the souk */B.add(geoBox(),'woodDk',LX-60,1.2,LZ+20,.5,0,0,120,.5,6);}
-  /* ---- Liberty Spire plaza ---- */{const pl=new THREE.CircleGeometry(64,48);pl.rotateX(-Math.PI/2);B.add(pl,M.stone,-10,.44,-60);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;palmAt(B,M,-10+Math.cos(a)*58,-60+Math.sin(a)*58,1.1,a);}}
+  /* waterfront promenade between mall and lake */B.add(geoBox(),M.stone,(cx0+cx1)/2,.8,-22,0,0,0,cx1-cx0+10,1.6,24);
+  /* ---- the Liberty Fountain lake: big L-shaped lake wrapping the Spire, the mall front and the souk ---- */const LX=85,LZ=39,RX=150,RZ=58;
+  {const O=[[-255,-185],[-60,-195],[105,-188],[112,-60],[112,-4],[200,-4],[292,2],[298,60],[285,82],[120,84],[-80,80],[-250,78],[-262,20],[-262,-120]];
+   const sh=new THREE.Shape();new THREE.SplineCurve(O.concat([O[0]]).map(p=>new THREE.Vector2(p[0],-p[1]))).getPoints(160).forEach((v,i)=>i?sh.lineTo(v.x,v.y):sh.moveTo(v.x,v.y));sh.closePath();const lg=new THREE.ShapeGeometry(sh,1);lg.rotateX(-Math.PI/2);B.add(lg,M.water,0,.5,0);
+   const pts=new THREE.CatmullRomCurve3(O.map(p=>new THREE.Vector3(p[0],0,p[1])),true).getSpacedPoints(160);for(let i=0;i<pts.length-1;i++){const a2=pts[i],b2=pts[i+1],len=a2.distanceTo(b2);B.add(geoBox(),M.stoneW,(a2.x+b2.x)/2,.75,(a2.z+b2.z)/2,-Math.atan2(b2.z-a2.z,b2.x-a2.x),0,0,len+.3,.9,2.2);if(i%5===0){B.add(new THREE.CylinderGeometry(.12,.15,5,6),M.steel,a2.x,2.7,a2.z);B.add(new THREE.SphereGeometry(.45,8,6),M.glowWarm,a2.x,5.4,a2.z);}}}
+  /* ---- Liberty Spire platform: raised round podium + jetty into the lake + promenade deck to the mall ---- */
+  {B.add(new THREE.CylinderGeometry(78,80,1.6,64),M.stone,-10,.8,-60);B.add(new THREE.TorusGeometry(78,.35,6,96),M.stoneW,-10,2.2,-60,0,Math.PI/2);
+   B.add(geoBox(),M.stone,-10,.8,10,0,0,0,40,1.6,60);for(const sx of [-1,1])B.add(geoBox(),M.stoneW,-10+sx*20,2.1,10,0,0,0,.4,1,60);B.add(geoBox(),M.stoneW,-10,2.1,40,0,0,0,40,1,.4);
+   B.add(geoBox(),M.stone,85,.8,-168,0,0,0,80,1.6,40);for(const sz of [-1,1])B.add(geoBox(),M.stoneW,85,2.1,-168+sz*20,0,0,0,80,1,.4);
+   for(let i=0;i<16;i++){const a=i/16*Math.PI*2;palmAt(B,M,-10+Math.cos(a)*70,-60+Math.sin(a)*70,1.15,a);}for(let x=55;x<=120;x+=13){palmAt(B,M,x,-180,1,x);palmAt(B,M,x,-156,1,x+1);}
+   for(let z=-5;z<=35;z+=10)for(const sx of [-1,1]){B.add(new THREE.CylinderGeometry(.12,.15,4.5,6),M.steel,-10+sx*18,3.4,z);B.add(new THREE.SphereGeometry(.4,8,6),M.glowWarm,-10+sx*18,5.8,z);}
+   B.add(new THREE.CylinderGeometry(30,32,1.6,40),M.stone,-205,.8,-150);}
+  /* ---- Souk Al Bahar bridge: arched timber footbridge from the souk across the lake to the mall waterfront ---- */
+  {const A=new THREE.Vector3(-150,1.6,80),Bp=new THREE.Vector3(110,1.6,-12),mid=A.clone().lerp(Bp,.5);mid.y=9;const cv=new THREE.QuadraticBezierCurve3(A,mid,Bp),P2=cv.getSpacedPoints(48);
+   for(let i=0;i<P2.length-1;i++){const p0=P2[i],p1=P2[i+1],len=p0.distanceTo(p1),ang=-Math.atan2(p1.z-p0.z,p1.x-p0.x),pit=Math.atan2(p1.y-p0.y,Math.hypot(p1.x-p0.x,p1.z-p0.z));const g2=new THREE.BoxGeometry(len+.2,.6,8);g2.rotateZ(pit);B.add(g2,'woodDk',(p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2,ang);
+     for(const sd of [-1,1]){const ox=-Math.sin(-ang)*sd*4,oz=-Math.cos(-ang)*sd*4;const r2=new THREE.BoxGeometry(len+.2,.15,.2);r2.rotateZ(pit);B.add(r2,M.gold,(p0.x+p1.x)/2+ox,(p0.y+p1.y)/2+1.2,(p0.z+p1.z)/2+oz,ang);if(i%3===0)B.add(geoBox(),'woodDk',p0.x+ox,p0.y+.6,p0.z+oz,ang,0,0,.25,1.3,.25);if(i%8===4){B.add(new THREE.CylinderGeometry(.1,.12,4,6),M.steel,p0.x+ox,p0.y+2.3,p0.z+oz);B.add(new THREE.SphereGeometry(.4,8,6),M.glowWarm,p0.x+ox,p0.y+4.4,p0.z+oz);}}
+     if(i%8===0&&i>0&&i<P2.length-2)B.add(new THREE.CylinderGeometry(.7,.9,p0.y,10),M.stoneW,p0.x,p0.y/2,p0.z);}
+   for(const p of [A,Bp])B.add(new THREE.TorusGeometry(5,.5,8,20,Math.PI),'woodDk',p.x,p.y,p.z,-Math.atan2(Bp.z-A.z,Bp.x-A.x)+Math.PI/2);}
   /* ---- souk (Souk Al Bahar style): low sand buildings, arches, wind towers, along the lake's south-west ---- */
   for(let i=0;i<5;i++){const x=-250+i*36,z=96-((i%2)*10);B.add(boxUV(32,11,20,4,4),'sandBrick',x,5.5,z);for(let k=0;k<3;k++)B.add(new THREE.TorusGeometry(3,.6,6,12,Math.PI),'woodDk',x-10+k*10,4,z-10.2);B.add(boxUV(5,8,5,2,2),'sandBrick',x+10,15,z+4);B.add(geoBox(),'woodDk',x+10,19.3,z+4,0,0,0,5.6,.6,5.6);}
   /* ---- Address-style hotel towers on the lake ---- */
