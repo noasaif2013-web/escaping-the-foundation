@@ -163,23 +163,27 @@ const PEOPLE=[];function person(g,x,y,z){PEOPLE.push([x,y,z]);}
 function buildPeople(g){if(!PEOPLE.length)return;const body=new THREE.CylinderGeometry(.25,.3,1.2,8);body.translate(0,.9,0);const head=new THREE.SphereGeometry(.17,8,6);head.translate(0,1.68,0);
   const cols=[0x2b3240,0xc0392b,0x1d4f9a,0xeeeeee,0x6a994e,0xd4a843,0x5a2a8a];const per=Math.ceil(PEOPLE.length/cols.length);const m4=new THREE.Matrix4();
   cols.forEach((c,ci)=>{const arr=PEOPLE.slice(ci*per,(ci+1)*per);if(!arr.length)return;const b=new THREE.InstancedMesh(body,S(c,.8),arr.length),h=new THREE.InstancedMesh(head,S(0xc68e6a,.7),arr.length);arr.forEach(([x,y,z],i)=>{m4.makeTranslation(x,y,z);b.setMatrixAt(i,m4);h.setMatrixAt(i,m4);});g.add(b);g.add(h);});}
-function vehicle(g,kind,x,y,z,ry){const grp=new THREE.Group();let L=4.6,H=1.5,W=1.9,col=0x8d969e;
-  if(kind==='taxi'){col=0xf2c21b;}else if(kind==='bus'){L=12;H=3.1;W=2.55;col=0xd71f26;}else if(kind==='coach'){L=13;H=3.6;W=2.55;col=0xf4f4f2;}else if(kind==='car'){col=[0x1c1e22,0xf2f2f0,0x8d969e,0x2a4f8a,0xc0392b,0x5b626a][Math.floor(rnd()*6)];}else if(kind==='limo'){L=6.2;col=0x111111;}
-  const b=new THREE.Mesh(new THREE.BoxGeometry(L,H*.55,W),S(col,.35,.4));b.position.y=.25+H*.28;grp.add(b);const t=new THREE.Mesh(new THREE.BoxGeometry(kind==='bus'||kind==='coach'?L:L*.55,H*.45,W*.94),kind==='bus'||kind==='coach'?S(0x10202e,.1,.5):S(0x14202c,.15,.5));t.position.set(kind==='bus'||kind==='coach'?0:-L*.05,.25+H*.78,0);grp.add(t);
-  if(kind==='bus'||kind==='coach'){const r=new THREE.Mesh(new THREE.BoxGeometry(L,H*.12,W),S(col,.35,.4));r.position.y=.25+H*1.0;grp.add(r);}
-  if(kind==='taxi'){const s=new THREE.Mesh(new THREE.BoxGeometry(.8,.25,.3),M('taxiSign',()=>new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffe680,emissiveIntensity:.8})));s.position.set(-L*.05,.25+H*1.08,0);grp.add(s);}
-  grp.position.set(x,y,z);grp.rotation.y=ry||0;g.add(grp);return grp;}
+/* real vehicle models: the game's cars (instanced) and the Vilnius buses (merged, outside only) */
+const VEH={sedan:[],suv:[],pickup:[],taxi:[],limo:[],sedanL:[],suvL:[],pickupL:[]};const CARCOLS=[0x1c1e22,0xf2f2f0,0x8d969e,0x2a4f8a,0xc0392b,0x5b626a,0xd8dde2,0x3a5a2a,0x6b2e1a];
+function carAt(kind,x,y,z,ry,col){VEH[kind].push([x,y,z,ry||0,col==null?CARCOLS[Math.floor(rnd()*CARCOLS.length)]:col]);}
+function mergeByMaterial(root){root.updateMatrixWorld(true);const buckets=new Map();
+  root.traverse(o=>{if(!o.isMesh||!o.visible)return;const mats=Array.isArray(o.material)?o.material:[o.material];let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry;const groups=Array.isArray(o.material)&&g.groups.length?g.groups:[{start:0,count:g.attributes.position.count,materialIndex:0}];
+    for(const gr of groups){const m=mats[gr.materialIndex];if(!m||m.visible===false)continue;const sub=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const at=g.attributes[k];if(!at){if(k==='uv')sub.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(gr.count*2),2));continue;}
+        sub.setAttribute(k,new THREE.BufferAttribute(at.array.slice(gr.start*at.itemSize,(gr.start+gr.count)*at.itemSize),at.itemSize));}if(!sub.attributes.normal)sub.computeVertexNormals();sub.applyMatrix4(o.matrixWorld);
+      if(!buckets.has(m.uuid))buckets.set(m.uuid,{m,g:[]});buckets.get(m.uuid).g.push(sub);}});
+  const out=[];for(const {m,g} of buckets.values())out.push([THREE.BufferGeometryUtils.mergeBufferGeometries(g),m]);return out;}
+const BUSC={};function busModel(kind){if(BUSC[kind])return BUSC[kind];BUS.OPT.lite=true;const b=kind==='coach'?BUS.bendy():BUS.bus12();return BUSC[kind]=mergeByMaterial(b);}
+function vehicle(g,kind,x,y,z,ry){if(kind==='bus'||kind==='coach'){const grp=new THREE.Group();for(const [geo,m] of busModel(kind))grp.add(new THREE.Mesh(geo,m));grp.position.set(x,y,z);grp.rotation.y=ry||0;g.add(grp);return grp;}
+  if(kind==='car'){const r=rnd();carAt(r<.55?'sedan':r<.85?'suv':'pickup',x,y,z,ry);return;}carAt(kind,x,y,z,ry,0xffffff);}
+function buildVehicles(g){const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),Y=new THREE.Vector3(0,1,0);for(const k in VEH){const arr=VEH[k];if(!arr.length)continue;const im=new THREE.InstancedMesh(CARS.geo(k.replace('L',''),k.endsWith('L')),CARS.MAT,arr.length);
+    arr.forEach(([x,y,z,ry,col],i)=>{q.setFromAxisAngle(Y,ry);m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,m4);im.setColorAt(i,c.set(col));});g.add(im);}}
 function shelter(g,x,y,z,len,signTxt,col){const st=MAT.steel();for(const dx of [-len/2,len/2])for(const dz of [-.9,.9]){const p=new THREE.Mesh(new THREE.BoxGeometry(.15,3,.15),st);p.position.set(x+dx,y+1.5,z+dz);g.add(p);}
   const rf=new THREE.Mesh(new THREE.BoxGeometry(len+1,.2,2.6),MAT.white());rf.position.set(x,y+3.05,z);g.add(rf);const bn=new THREE.Mesh(new THREE.BoxGeometry(len*.7,.1,.5),S(0x6b4a30,.7));bn.position.set(x,y+.5,z);g.add(bn);
   const sg=new THREE.Mesh(new THREE.BoxGeometry(3.4,.9,.12),glowMat('stop'+signTxt,{map:ct('stop'+signTxt,256,64,(c,w,h)=>{c.fillStyle=col;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 36px Arial';c.textAlign='center';c.fillText(signTxt,w/2,46);}),emissive:0xffffff,roughness:.5},.2,.9));sg.material.emissiveMap=sg.material.map;sg.position.set(x,y+3.7,z);g.add(sg);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.4,8),st);pole.position.set(x+len/2+1.5,y+1.7,z);g.add(pole);const ps=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.08),sg.material);ps.position.set(x+len/2+1.5,y+3.2,z);g.add(ps);}
 function zebra(g,x,y,z1,z2){const n=Math.floor(Math.abs(z2-z1)/1.2);for(let i=0;i<n;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4,.6),M('zebra',()=>{const m=new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.8});GROUND.push(m);return m;}));p.rotation.x=-Math.PI/2;p.position.set(x,y+.02,Math.min(z1,z2)+.6+i*1.2);g.add(p);}}
 /* ---------- multi-storey car parks (levels, scissor ramps, spiral ramp, cars on every floor) ---------- */
-const CARI=[];/* [x,y,z,ry,color] */
-function carInst(x,y,z,ry){CARI.push([x,y,z,ry,[0x1c1e22,0xf2f2f0,0x8d969e,0x2a4f8a,0xc0392b,0x5b626a,0xd8dde2,0x3a5a2a][Math.floor(rnd()*8)]]);}
-function buildCars(g){if(!CARI.length)return;const body=new THREE.BoxGeometry(4.5,.85,1.85);body.translate(0,.72,0);const cab=new THREE.BoxGeometry(2.4,.65,1.7);cab.translate(-.2,1.45,0);
-  const bm=new THREE.InstancedMesh(body,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}),CARI.length),cm=new THREE.InstancedMesh(cab,S(0x14202c,.15,.5),CARI.length);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
-  CARI.forEach(([x,y,z,ry,col],i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),ry);m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));bm.setMatrixAt(i,m4);cm.setMatrixAt(i,m4);bm.setColorAt(i,c.set(col));});g.add(bm);g.add(cm);}
+function carInst(x,y,z,ry){const r=rnd();carAt(r<.6?'sedanL':r<.88?'suvL':'pickupL',x,y,z,ry);}
 const LVLCOL=['#2a9d5a','#1d6fd0','#e0a11b','#c0392b','#8338ec','#178a8a','#555'];
 function levelSign(g,txt,col,x,y,z,ry){const m=glowMat('lv'+txt,{map:ct('lv'+txt,128,128,(c,w,h)=>{c.fillStyle=col;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 70px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4);}),emissive:0xffffff,roughness:.5},.15,.9);m.emissiveMap=m.map;const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),m);p.position.set(x,y,z);p.rotation.y=ry||0;g.add(p);}
 function helix(g,cx,cz,r,levels,h,startA){const M2=MAT.conc();const segs=40;for(let k=0;k<levels;k++)for(let i=0;i<segs;i++){const a0=startA+i/segs*Math.PI*2,a1=startA+(i+1)/segs*Math.PI*2;const y0=k*h+i/segs*h,y1=k*h+(i+1)/segs*h;
@@ -237,17 +241,17 @@ function landside(g,entr){const X0=-1640,X1=1600,Z1=300,DY=9.75;
       /* waiting island in the middle of the road */const isl=new THREE.Mesh(new THREE.BoxGeometry(240,.35,7),M('islM',()=>new THREE.MeshStandardMaterial({map:rt(T.concrete(),30,1),roughness:.8,color:0xe0dcd4})));isl.position.set(cx,y+.18,Z1+46);g.add(fl(isl));
       const kerb=new THREE.Mesh(new THREE.BoxGeometry(240,.36,.3),S(0xf2c21b,.6));kerb.position.set(cx,y+.18,Z1+42.4);g.add(kerb);
       if(lbl==='A'){shelter(g,cx-80,y+.35,Z1+46,14,'TAXI','#f2c21b');shelter(g,cx-20,y+.35,Z1+46,18,'BUS','#d71f26');shelter(g,cx+40,y+.35,Z1+46,14,'HOTEL SHUTTLE','#1d4f9a');shelter(g,cx+95,y+.35,Z1+46,12,'LIMO','#111111');
-        for(let i=0;i<7;i++)vehicle(g,'taxi',cx-110+i*6.5,y,Z1+52.5,0);vehicle(g,'bus',cx-20,y,Z1+52.5,0);vehicle(g,'coach',cx+40,y,Z1+52.5,0);vehicle(g,'limo',cx+95,y,Z1+52.5,0);for(let i=0;i<5;i++)vehicle(g,'car',cx-100+i*45,y,Z1+66+(i%2)*4,0);}
-      else{shelter(g,cx-60,y+.35,Z1+46,16,'BUS','#d71f26');shelter(g,cx+30,y+.35,Z1+46,14,'TAXI DROP','#f2c21b');for(let i=0;i<8;i++)vehicle(g,i%3?'car':'taxi',cx-110+i*28,y,Z1+29+(i%2)*3.2,0);vehicle(g,'bus',cx-60,y,Z1+52.5,0);}
+        for(let i=0;i<7;i++)vehicle(g,'taxi',cx-110+i*6.5,y,Z1+52.5,0);vehicle(g,'bus',cx-14,y,Z1+52.5,Math.PI);vehicle(g,'coach',cx+46,y,Z1+52.5,Math.PI);vehicle(g,'limo',cx+95,y,Z1+52.5,0);for(let i=0;i<5;i++)vehicle(g,'car',cx-100+i*45,y,Z1+66+(i%2)*4,0);}
+      else{shelter(g,cx-60,y+.35,Z1+46,16,'BUS','#d71f26');shelter(g,cx+30,y+.35,Z1+46,14,'TAXI DROP','#f2c21b');for(let i=0;i<8;i++)vehicle(g,i%3?'car':'taxi',cx-110+i*28,y,Z1+29+(i%2)*3.2,0);vehicle(g,'bus',cx-54,y,Z1+52.5,Math.PI);}
       for(const zx of [cx-118,cx+118])zebra(g,zx,y+.27,Z1+22,Z1+42.4);
       for(let i=0;i<26;i++)person(g,cx-110+rnd()*220,y+.36,i<14?Z1+4+rnd()*15:Z1+44+rnd()*3.4);}}
   /* perimeter road with sidewalks, roundabout, highway to the city */road(g,0,640,0,4200,40,.24);const rb=new THREE.Mesh(new THREE.RingGeometry(45,75,48),M('ringM',()=>{const m=new THREE.MeshStandardMaterial({color:0x34373a,roughness:.9});GROUND.push(m);return m;}));rb.rotation.x=-Math.PI/2;rb.position.set(0,.26,640);g.add(rb);
   road(g,-2150,500,2150,500,30,.22);road(g,0,500,0,565,30,.23);for(const s of [-1,1])road(g,s*2150,326,s*2150,515,30,.23);
   const swM=M('swM',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.concrete(),300,1),roughness:.85,color:0xd8d2c6});GROUND.push(m);return m;});for(const z of [481,519]){const sw=new THREE.Mesh(new THREE.BoxGeometry(4300,.3,8),swM);sw.position.set(0,.15,z);g.add(sw);}
-  for(const x of [-1250,-600,600,1250]){shelter(g,x,.3,525,12,'BUS','#d71f26');vehicle(g,'bus',x,.2,507,Math.PI);for(let i=0;i<5;i++)person(g,x-5+rnd()*10,.3,523+rnd()*3);}
+  for(const x of [-1250,-600,600,1250]){shelter(g,x,.3,525,12,'BUS','#d71f26');vehicle(g,'bus',x-6,.2,507,0);for(let i=0;i<5;i++)person(g,x-5+rnd()*10,.3,523+rnd()*3);}
   for(const x of [-900,900]){shelter(g,x,.3,525,10,'TAXI','#f2c21b');for(let i=0;i<4;i++)vehicle(g,'taxi',x+8+i*6,.2,493,0);}
   /* multi-storey car parks, off to the east side (not in front of the roads) */
-  road(g,2150,500,2700,500,30,.22);garage(g,2290,2620,170,445,6,'MULTI-STOREY A',445);buildCars(g);
+  road(g,2150,500,2700,500,30,.22);garage(g,2290,2620,170,445,6,'MULTI-STOREY A',445);
   for(let i=0;i<8;i++)vehicle(g,'car',2190+i*55,.2,493+(i%2)*14,0);
   const ht=M('hotM',()=>new THREE.MeshStandardMaterial({map:rt(T.curtain('h','#2c3e50','#c9d1d8'),6,8),roughness:.2,metalness:.5}));box(g,90,90,36,ht,380,45,640);box(g,92,2,38,MAT.white(),380,91,640);
   /* metro: elevated line with gold stations + footbridges to arrivals; intercity rail station behind it */
@@ -261,7 +265,7 @@ function landside(g,entr){const X0=-1640,X1=1600,Z1=300,DY=9.75;
   for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(24,4.2,3.2),M('icT',()=>new THREE.MeshStandardMaterial({color:0xd9dde1,roughness:.4,metalness:.4})));c.position.set(-80+i*25,17.6,876);g.add(c);const s=new THREE.Mesh(new THREE.BoxGeometry(24,.5,3.25),S(0xb3221c,.5));s.position.set(-80+i*25,16.3,876);g.add(s);}
   walkway(g,0,802,862,14.6,14.6);
   for(let i=0;i<40;i++)person(g,-100+rnd()*200,15.1,884+rnd()*8);for(const x of [-1250,0,1250])for(let i=0;i<15;i++)person(g,x-45+rnd()*90,15.1,783+rnd()*14);
-  buildPeople(g);}
+  buildVehicles(g);buildPeople(g);}
 /* ---------- build everything ---------- */
 function build(){const g=new THREE.Group();SEED=7;
   {/* grass everywhere, tarmac airside */const gr=new THREE.Mesh(new THREE.PlaneGeometry(16000,12000),M('grassS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.grass(),400,300),roughness:1});GROUND.push(m);return m;}));gr.rotation.x=-Math.PI/2;gr.position.set(0,0,-600);g.add(fl(gr));
