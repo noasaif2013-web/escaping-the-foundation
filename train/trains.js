@@ -25,10 +25,19 @@ const linerTex=()=>ct('liner',256,256,(x,w,h)=>{x.fillStyle='#e6e8ea';x.fillRect
 /* ---------- cab nose ---------- */
 function noseGeo(L,front){const pr=profile(48),R=24,pos=[],col=[],idx=[],nl=3.4;const c=k=>new THREE.Color(k).convertSRGBToLinear();const cS=c(SILVER),cG=c(GLASS),cO=c(ORANGE),cD=c(DARK),cR=c(ROOF);
   for(let j=0;j<=R;j++){const t=Math.sin(j/R*Math.PI/2),k=Math.pow(Math.max(0,1-Math.pow(t,2.2)),.5);for(const [z0,y0] of pr){const hy=V(y0);const yl=YC+(y0-YC)*(y0>YC?(1-.42*Math.pow(t,1.5)):(1-.08*t));
-    const xx=nl*t*(1-.42*Math.max(0,hy-.3));pos.push(front*xx,yl,z0*(.55+.45*k));let cc=cS;if(hy<.17)cc=cD;else if(hy>.93&&t<.4)cc=cR;else if(t>.22&&hy>.5&&hy<.86)cc=cG;else if(t<=.22&&hy>.5&&hy<.62)cc=cG;else if(hy>.2&&hy<.36)cc=cO;col.push(cc.r,cc.g,cc.b);}}
+    const xx=nl*t*(1-.42*Math.max(0,hy-.3));pos.push(front*xx,yl,z0*(.55+.45*k));let cc=cS;if(hy<.17)cc=cD;else if(hy>.93&&t<.3)cc=cR;else if(t<=.3&&hy>.5&&hy<.62)cc=cG;else if(hy>.2&&hy<.36&&t<.6)cc=cO;col.push(cc.r,cc.g,cc.b);}}
   const n=pr.length;for(let j=0;j<R;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,c2=(j+1)*n+i,d=(j+1)*n+(i+1)%n;if(front>0)idx.push(a,c2,b,b,c2,d);else idx.push(a,b,c2,b,d,c2);}
-  let cx=0,cy=0,cz=0;for(let i=0;i<n;i++){cx+=pos[(R*n+i)*3];cy+=pos[(R*n+i)*3+1];cz+=pos[(R*n+i)*3+2];}const ci=pos.length/3;pos.push(cx/n,cy/n,cz/n);col.push(cS.r,cS.g,cS.b);for(let i=0;i<n;i++){const a=R*n+i,b=R*n+(i+1)%n;if(front>0)idx.push(a,ci,b);else idx.push(a,b,ci);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  /* front face: fan over the last ring, textured with the windscreen */const fp=[],fu=[],fi=[];let cx=0,cy=0,cz=0,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<n;i++){const k=(R*n+i)*3;cx+=pos[k];cy+=pos[k+1];cz+=pos[k+2];y0=Math.min(y0,pos[k+1]);y1=Math.max(y1,pos[k+1]);z0=Math.min(z0,pos[k+2]);z1=Math.max(z1,pos[k+2]);}
+  const U=(z,y)=>[.5+front*(-(z-(z0+z1)/2)/(z1-z0)),(y-y0)/(y1-y0)];fp.push(cx/n+front*.25,cy/n,cz/n);fu.push(...U(cz/n,cy/n));for(let i=0;i<n;i++){const k=(R*n+i)*3;fp.push(pos[k],pos[k+1],pos[k+2]);fu.push(...U(pos[k+2],pos[k+1]));}
+  for(let i=0;i<n;i++){const a=1+i,b=1+(i+1)%n;if(front>0)fi.push(a,0,b);else fi.push(a,b,0);}const face=new THREE.BufferGeometry();face.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));face.setAttribute('uv',new THREE.Float32BufferAttribute(fu,2));face.setIndex(fi);face.computeVertexNormals();
+  return {loft:g,face};}
+const frontTex=()=>ct('trainFront',512,512,(x,w,h)=>{x.fillStyle=SILVER;x.fillRect(0,0,w,h);x.fillStyle=DARK;x.fillRect(0,h*.78,w,h*.22);
+  x.fillStyle='#0a1118';x.beginPath();x.moveTo(w*.06,h*.52);x.quadraticCurveTo(w*.02,h*.12,w*.2,h*.03);x.lineTo(w*.8,h*.03);x.quadraticCurveTo(w*.98,h*.12,w*.94,h*.52);x.quadraticCurveTo(w*.5,h*.6,w*.06,h*.52);x.fill();
+  const gr=x.createLinearGradient(0,h*.05,w,h*.5);gr.addColorStop(0,'rgba(170,200,220,.35)');gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(120,150,170,.2)');x.fillStyle=gr;x.fill();
+  x.fillStyle='#05080c';x.fillRect(w*.3,h*.07,w*.4,h*.06);x.fillStyle='#ff9a1a';x.font='bold 22px monospace';x.textAlign='center';x.fillText('SAINT VALENTINE',w/2,h*.115);
+  for(const s of [-1,1]){const cx2=w/2+s*w*.3;x.fillStyle='#1a1d21';x.beginPath();x.ellipse(cx2,h*.66,w*.11,h*.045,0,0,7);x.fill();x.fillStyle='#fffbe8';x.beginPath();x.ellipse(cx2-s*w*.03,h*.66,w*.05,h*.025,0,0,7);x.fill();x.fillStyle='#ff3020';x.beginPath();x.arc(cx2+s*w*.06,h*.66,8,0,7);x.fill();}
+  x.fillStyle=ORANGE;x.fillRect(w*.36,h*.69,w*.28,h*.05);x.fillStyle='#fff';x.font='bold 22px Arial';x.fillText('ISLAND Link',w/2,h*.728);x.fillStyle='#222';x.fillRect(w*.42,h*.84,w*.16,h*.08);});
 /* ---------- running gear, roof gear ---------- */
 function bogie(g,x){const fr=S(0x2a2d31,.6,.5);const b=new THREE.Mesh(new THREE.BoxGeometry(3.2,.5,2.2),fr);b.position.set(x,.75,0);g.add(b);const wg=new THREE.CylinderGeometry(.46,.46,.16,20);wg.rotateX(Math.PI/2);
   for(const dx of [-1.2,1.2])for(const s of [-1,1]){const w=new THREE.Mesh(wg,S(0x3d4249,.35,.85));w.position.set(x+dx,.46,s*.75);g.add(w);const disc=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.06,16).rotateX(Math.PI/2),S(0x8b9198,.3,.9));disc.position.set(x+dx,.46,s*.95);g.add(disc);}
@@ -61,9 +70,8 @@ const hid=()=>m('hid',()=>new THREE.MeshBasicMaterial({visible:false}));
 function shell(g,key,L,rows,doors,cab){const body=m('body'+key,()=>new THREE.MeshStandardMaterial({map:sideTex(key,L,rows,doors,cab),alphaMap:alphaTex(key,L,rows,doors,'#a0a0a0'),transparent:true,roughness:.25,metalness:.45}));g.add(new THREE.Mesh(bodyGeo(L),[hid(),body]));
   const ln=m('ln'+key,()=>new THREE.MeshStandardMaterial({map:linerTex(),alphaMap:alphaTex(key,L,rows,doors,'#202020'),alphaTest:.5,side:THREE.BackSide,roughness:.7}));g.add(new THREE.Mesh(bodyGeo(L,.95),[hid(),ln]));}
 function cabCar(dir){/* dir: +1 nose at +x, -1 nose at -x. single-deck, floor 1.25 */const g=new THREE.Group(),L=24,yF=1.25,doors=[-dir*(L/2-2.4),dir*(L/2-5.2)];const rows=[[1.75,3.05]];
-  shell(g,'cab'+dir,L,rows,doors.map(d=>d),true);const nose=new THREE.Mesh(noseGeo(L,dir),m('nose',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.45})));nose.position.x=dir*L/2;g.add(nose);
-  const hl=m('hl',()=>new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff4d6,emissiveIntensity:1.5}));for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.45),hl);h.position.set(dir*(L/2+2.95),1.35,s*.82);h.rotation.y=-dir*s*.45;g.add(h);}
-  const led=ct('front',512,64,(c,w,h)=>{c.fillStyle='#05080c';c.fillRect(0,0,w,h);c.fillStyle='#ff9a1a';c.font='bold 40px monospace';c.textAlign='center';c.fillText('SAINT VALENTINE',w/2,46);});const ld=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.22),new THREE.MeshBasicMaterial({map:led}));ld.position.set(dir*(L/2+2.2),3.55,0);ld.rotation.y=dir*Math.PI/2;ld.rotation.x=0;g.add(ld);
+  shell(g,'cab'+dir,L,rows,doors.map(d=>d),true);const NG=noseGeo(L,dir);const nose=new THREE.Mesh(NG.loft,m('nose',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.45})));nose.position.x=dir*L/2;g.add(nose);const nf=new THREE.Mesh(NG.face,m('noseF',()=>new THREE.MeshStandardMaterial({map:frontTex(),roughness:.15,metalness:.35})));nf.position.x=dir*L/2;g.add(nf);
+  
   const cp=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.5),S(0x1b1d20,.7));cp.position.set(dir*(L/2+3.2),.95,0);g.add(cp);
   for(const x of [-L/2+3.4,L/2-3.4])bogie(g,x);
   /* inside */floorBox(g,-L/2+.1,L/2-.1,yF);lights(g,-L/2+1,L/2-2.5,4.1);for(const z of [-.9,.9])rack(g,-L/2+3.5,L/2-7,3.45,z);

@@ -4,7 +4,7 @@
 #ui button{display:block;margin:4px 0;padding:7px 13px;min-width:240px;text-align:left;background:rgba(20,22,28,.82);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font:600 13px Arial;cursor:pointer;text-shadow:none}
 #ui button.on{background:#d71f1a;border-color:#d71f1a}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Intercity train (Lithuanian double-deck style)</p>
-<button data-v="all" class="on">Whole train</button><button data-v="front">Front / cab end</button><button data-v="side">Side & doors</button><button data-v="panto">Pantograph & wires</button>
+<button data-v="all" class="on">Whole train</button><button data-v="front">Front / cab end</button><button data-v="head">Front (straight on)</button><button data-v="side">Side & doors</button><button data-v="panto">Pantograph & wires</button>
 <button data-v="cabin">Cab car inside</button><button data-v="lower">Double-deck: lower deck</button><button data-v="upper">Double-deck: upper deck</button><button data-v="stair">Stairs & vestibule</button><button data-v="drv">Driver's cab</button></div>
 <div id="hint">Drag to rotate · Scroll to zoom · Walk up to a door and it opens</div>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="trains.js"></script>
@@ -17,7 +17,7 @@ const grass=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStan
 const WY=5.9;TRAIN.track(sc,-400,200,0);TRAIN.track(sc,-400,200,-5);TRAIN.catenary(sc,-400,200,0,WY);TRAIN.platform(sc,-150,60,1.62,9,'LLX AIRPORT');
 const T=TRAIN.train(WY);sc.add(T);
 const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,3000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;
-const VW={all:{p:[30,9,26],t:[-25,2,0]},front:{p:[26,3.2,9],t:[12,2.4,0]},side:{p:[-14,2.2,9.5],t:[-26,2.4,0]},panto:{p:[6,9,10],t:[-4,5.5,0]},cabin:{p:[-9,2.95,-.2],t:[4,2.7,0]},
+const VW={all:{p:[30,9,26],t:[-25,2,0]},front:{p:[22,3,6],t:[13,2.4,0]},head:{p:[24,2.6,-.5],t:[14,2.6,0]},side:{p:[-14,2.2,9.5],t:[-26,2.4,0]},panto:{p:[6,9,10],t:[-4,5.5,0]},cabin:{p:[-9,2.95,-.2],t:[4,2.7,0]},
  lower:{p:[-21.5,2.25,.1],t:[-32,1.9,0]},upper:{p:[-18,4.2,.2],t:[-32,3.9,0]},stair:{p:[-34.6,2.95,1.1],t:[-37.3,1.8,0]},drv:{p:[12.6,3.0,-.4],t:[18,2.2,0]}};
 function show(k){const v=VW[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
 document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('all');
