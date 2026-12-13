@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - City Models</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;font-family:Inter,Arial,sans-serif}
+#ui{position:fixed;left:16px;top:14px;color:#e9ecef;z-index:2}#ui h1{margin:0 0 4px;font:700 20px Arial;letter-spacing:.5px}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 10px;font-size:13px;color:#aab2bb}
+#ui button{display:block;margin:6px 0;padding:9px 14px;min-width:270px;text-align:left;background:rgba(20,22,28,.85);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:6px;font:600 14px Arial;cursor:pointer}
+#ui button.on{background:#d71f1a;border-color:#d71f1a}#ui button small{display:block;font-weight:400;color:#c9cfd6;font-size:12px;margin-top:2px}#hint{position:fixed;right:16px;bottom:12px;color:#9aa3ad;font-size:12px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 16px Arial;background:#0b0d12;z-index:3}</style></head><body>
+<div id="load">Building cities...</div>
+<div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>City models (preview, not in the intro yet)</p>
+<button data-v="ll" class="on">Los Liberty<small>Downtown: New York x Dubai</small></button>
+<button data-v="svd">Saint Valentine: Downtown<small>Modern, Chicago style, on Gold Lake</small></button>
+<button data-v="svo">Saint Valentine: Old Town<small>Old fashioned, Vilnius style</small></button>
+<button data-v="svg">Saint Valentine + Gold Lake<small>Whole city from above</small></button>
+<button id="spin">Auto-rotate: on</button></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
+<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="cities.js"></script>
+<script>
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
+const sc=new THREE.Scene();
+{const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1d2d58');g.addColorStop(.45,'#6a6a9a');g.addColorStop(.62,'#e59a6a');g.addColorStop(.7,'#ffd49a');g.addColorStop(1,'#ffd49a');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(6000,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));sc.add(sky);}
+sc.fog=new THREE.Fog(0xe8a878,900,4200);
+sc.add(new THREE.HemisphereLight(0xffe0c0,0x30384a,.75));const sun=new THREE.DirectionalLight(0xffc890,1.35);sun.position.set(-900,700,500);sc.add(sun);const fill=new THREE.DirectionalLight(0x8aa4ff,.35);fill.position.set(800,400,-600);sc.add(fill);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,12000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.49;
+let LL,SV;const V={ll:{p:[620,380,780],t:[0,60,-60],o:'LL'},svd:{p:[760,330,560],t:[160,90,-40],o:'SV'},svo:{p:[-120,220,380],t:[-480,10,-20],o:'SV'},svg:{p:[700,1200,1500],t:[-100,0,0],o:'SV'}};
+function show(k){const v=V[k];LL.visible=v.o==='LL';SV.visible=v.o==='SV';cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+setTimeout(()=>{LL=CITY.losLiberty();SV=CITY.saintValentine();sc.add(LL);sc.add(SV);show('ll');document.getElementById('load').remove();},30);
+document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+(function f(){ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
+window.__show=show;
+</script></body></html>
