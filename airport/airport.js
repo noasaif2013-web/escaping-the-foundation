@@ -177,7 +177,7 @@ function vehicle(g,kind,x,y,z,ry){if(kind==='bus'||kind==='coach'){const grp=new
   if(kind==='car'){const r=rnd();carAt(r<.55?'sedanL':r<.85?'suvL':'pickupL',x,y,z,ry);return;}carAt(kind+'L',x,y,z,ry,0xffffff);}
 function buildVehicles(g){const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),Y=new THREE.Vector3(0,1,0);for(const k in VEH){const arr=VEH[k];if(!arr.length)continue;const im=new THREE.InstancedMesh(CARS.geo(k.slice(0,-1),true),CARS.MAT,arr.length);
     arr.forEach(([x,y,z,ry,col],i)=>{q.setFromAxisAngle(Y,ry);m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1));im.setMatrixAt(i,m4);im.setColorAt(i,c.set(col));});g.add(im);if(k.endsWith('G'))FAR.push([im,new THREE.Vector3(2370,8,305),700]);}}
-function cull(cam){for(const [o,c,d] of FAR)o.visible=cam.position.distanceTo(c)<d;}
+function cull(cam){for(const [o,c,d] of FAR){const w=o.parent?o.parent.localToWorld(c.clone()):c;o.visible=cam.position.distanceTo(w)<d;}}
 function shelter(g,x,y,z,len,signTxt,col){const st=MAT.steel();for(const dx of [-len/2,len/2])for(const dz of [-.9,.9]){const p=new THREE.Mesh(new THREE.BoxGeometry(.15,3,.15),st);p.position.set(x+dx,y+1.5,z+dz);g.add(p);}
   const rf=new THREE.Mesh(new THREE.BoxGeometry(len+1,.2,2.6),MAT.white());rf.position.set(x,y+3.05,z);g.add(rf);const bn=new THREE.Mesh(new THREE.BoxGeometry(len*.7,.1,.5),S(0x6b4a30,.7));bn.position.set(x,y+.5,z);g.add(bn);
   const sg=new THREE.Mesh(new THREE.BoxGeometry(3.4,.9,.12),glowMat('stop'+signTxt,{map:ct('stop'+signTxt,256,64,(c,w,h)=>{c.fillStyle=col;c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='bold 36px Arial';c.textAlign='center';c.fillText(signTxt,w/2,46);}),emissive:0xffffff,roughness:.5},.2,.9));sg.material.emissiveMap=sg.material.map;sg.position.set(x,y+3.7,z);g.add(sg);
@@ -246,7 +246,7 @@ function landside(g,entr){const X0=-1640,X1=1600,Z1=300,DY=9.75;
       else{shelter(g,cx-60,y+.35,Z1+46,16,'BUS','#d71f26');shelter(g,cx+30,y+.35,Z1+46,14,'TAXI DROP','#f2c21b');for(let i=0;i<8;i++)vehicle(g,i%3?'car':'taxi',cx-110+i*28,y,Z1+29+(i%2)*3.2,0);vehicle(g,'bus',cx-54,y,Z1+52.5,Math.PI);}
       for(const zx of [cx-118,cx+118])zebra(g,zx,y+.27,Z1+22,Z1+42.4);
       for(let i=0;i<26;i++)person(g,cx-110+rnd()*220,y+.36,i<14?Z1+4+rnd()*15:Z1+44+rnd()*3.4);}}
-  /* perimeter road with sidewalks, roundabout, highway to the city */road(g,0,640,0,4200,40,.24);const rb=new THREE.Mesh(new THREE.RingGeometry(45,75,48),M('ringM',()=>{const m=new THREE.MeshStandardMaterial({color:0x34373a,roughness:.9});GROUND.push(m);return m;}));rb.rotation.x=-Math.PI/2;rb.position.set(0,.26,640);g.add(rb);
+  /* perimeter road with sidewalks, roundabout, highway to the city */road(g,0,640,0,OPTS.highway||4200,40,.24);const rb=new THREE.Mesh(new THREE.RingGeometry(45,75,48),M('ringM',()=>{const m=new THREE.MeshStandardMaterial({color:0x34373a,roughness:.9});GROUND.push(m);return m;}));rb.rotation.x=-Math.PI/2;rb.position.set(0,.26,640);g.add(rb);
   road(g,-2150,500,2150,500,30,.22);road(g,0,500,0,565,30,.23);for(const s of [-1,1])road(g,s*2150,326,s*2150,515,30,.23);
   const swM=M('swM',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.concrete(),300,1),roughness:.85,color:0xd8d2c6});GROUND.push(m);return m;});for(const z of [481,519]){const sw=new THREE.Mesh(new THREE.BoxGeometry(4300,.3,8),swM);sw.position.set(0,.15,z);g.add(sw);}
   for(const x of [-1250,-600,600,1250]){shelter(g,x,.3,525,12,'BUS','#d71f26');vehicle(g,'bus',x-6,.2,507,0);for(let i=0;i<5;i++)person(g,x-5+rnd()*10,.3,523+rnd()*3);}
@@ -279,9 +279,9 @@ function mergeStatic(root,keep){const CH=700,buckets=new Map(),dead=[];const KEE
   for(const o of dead)o.parent&&o.parent.remove(o);let n=0;for(const {m,g} of buckets.values()){const mg=THREE.BufferGeometryUtils.mergeBufferGeometries(g);if(!mg)continue;mg.computeBoundingSphere();root.add(new THREE.Mesh(mg,m));n++;}
   root.userData.merged={from:dead.length,to:n};}
 /* ---------- build everything ---------- */
-function build(){const g=new THREE.Group();SEED=7;
-  {/* grass everywhere, tarmac airside */const gr=new THREE.Mesh(new THREE.PlaneGeometry(16000,12000),M('grassS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.grass(),400,300),roughness:1});GROUND.push(m);return m;}));gr.rotation.x=-Math.PI/2;gr.position.set(0,0,-600);g.add(fl(gr));
-   const tm=new THREE.Mesh(new THREE.PlaneGeometry(5900,3600),M('tarmacS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.tarmac(),197,120),roughness:.95});GROUND.push(m);return m;}));tm.rotation.x=-Math.PI/2;tm.position.set(-50,.02,-1600);g.add(fl(tm));
+let OPTS={};function build(opt){OPTS=opt||{};const g=new THREE.Group();SEED=7;
+  {/* grass everywhere, tarmac airside */if(OPTS.grass!==false){const gr=new THREE.Mesh(new THREE.PlaneGeometry(16000,12000),M('grassS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.grass(),400,300),roughness:1});GROUND.push(m);return m;}));gr.rotation.x=-Math.PI/2;gr.position.set(0,0,-600);g.add(fl(gr));}
+   const tm=new THREE.Mesh(new THREE.PlaneGeometry(5900,2900),M('tarmacS',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.tarmac(),197,120),roughness:.95});GROUND.push(m);return m;}));tm.rotation.x=-Math.PI/2;tm.position.set(-50,.02,-1250);g.add(fl(tm));
    const ap=new THREE.Mesh(new THREE.PlaneGeometry(3800,1080),MAT.apron());ap.rotation.x=-Math.PI/2;ap.position.set(-100,.05,-370);g.add(fl(ap));
    const ls=new THREE.Mesh(new THREE.PlaneGeometry(4600,700),M('landM',()=>{const m=new THREE.MeshStandardMaterial({map:rt(T.concrete(),150,25),roughness:.9,color:0xd8d4cc});GROUND.push(m);return m;}));ls.rotation.x=-Math.PI/2;ls.position.set(-50,.03,520);g.add(fl(ls));}
   const yl=M('ylane',()=>{const m=new THREE.MeshStandardMaterial({color:0xf2c21b,roughness:.7});GROUND.push(m);return m;});const lane=(x1,z1,x2,z2)=>{const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const p=new THREE.Mesh(new THREE.PlaneGeometry(len,.8),yl);p.rotation.set(-Math.PI/2,0,-a);p.position.set((x1+x2)/2,.09,(z1+z2)/2);g.add(p);};
@@ -294,13 +294,13 @@ function build(){const g=new THREE.Group();SEED=7;
   /* link between the entrance buildings */box(g,3700,20,120,M('cwF',()=>null),-25,10,180);
   const tw=tower(g,0,-420);
   landside(g,[-1400,-450,450,1350]);
-  /* 6 runways, all on the far (north) side so the city side stays open */const L=4200,RZ=[-1150,-1500,-1850,-2200,-2550,-2900];RZ.forEach((z,i)=>runway(g,z,L,['09L','09C','09R','08L','08C','08R'][i],['27R','27C','27L','26R','26C','26L'][i]));
-  g.children.forEach(o=>{});for(const z of [-980,-1325,-1675,-2025,-2375,-2725])taxiway(g,-2150,z,2050,z,28);for(const x of [-2100,-1300,-500,300,1100,1950])taxiway(g,x,-900,x,-2950,26);
+  /* 6 runways, all on the far (north) side so the city side stays open */const L=4200,RZ=[-1150,-1500,-1850,-2200];RZ.forEach((z,i)=>runway(g,z,L,['09L','09R','08L','08R'][i],['27R','27L','26R','26L'][i]));
+  g.children.forEach(o=>{});for(const z of [-980,-1325,-1675,-2025,-2375])taxiway(g,-2150,z,2050,z,28);for(const x of [-2100,-1300,-500,300,1100,1950])taxiway(g,x,-900,x,-2400,26);
   for(const s of [-1,1])for(const z of RZ)for(let i=1;i<=12;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(2,1,24),glowMat('appL',{color:0xffffff,emissive:0xfff3c4},.1,2));b.position.set(s*(L/2+i*30),1,z);g.add(b);}
   for(let i=0;i<2;i++){park(i%2?'nat':pick(intl),false,-1200+i*1600,-980,0);}
   buildParked(g);
   /* the national airline uses big 4-engine jets too; moving traffic */
-  const movers=[];const mk=(lk,big)=>{const m=new THREE.Mesh(planeGeo(lk,big),planeMat());g.add(m);return m;};movers.push({m:mk('nat',true),kind:'land',z:-1500,t0:0});movers.push({m:mk('blue',false),kind:'off',z:-1850,t0:18});
+  const movers=[];const mk=(lk,big)=>{const m=new THREE.Mesh(planeGeo(lk,big),planeMat());g.add(m);return m;};movers.push({m:mk('nat',true),kind:'land',z:-1500,t0:0});movers.push({m:mk('blue',false),kind:'off',z:-2200,t0:18});
   const UGR=underground(g);mergeStatic(g,[UGR.UG,tw.userData.beacon,...movers.map(m=>m.m)]);
   g.userData={tower:tw,movers,UG:UGR.UG,update:t=>{UGR.update(t);tw.userData.beacon.visible=(t%1.5)<.75;for(const mv of movers){const T=60,p=((t+mv.t0)%T)/T;const m=mv.m;
       if(mv.kind==='land'){const x=-7000+p*9000;let y=0;const td=-1800;if(x<td)y=Math.min(600,(td-x)*.052);let xx=x;if(x>td){const d=x-td;xx=td+d*(1-Math.min(.75,d/4000));}m.position.set(xx,y,mv.z);m.rotation.set(0,0,x<td?.05:0);}
