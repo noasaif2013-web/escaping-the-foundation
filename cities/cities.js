@@ -67,7 +67,7 @@ const G={};
 function geoBox(){return G.box||(G.box=new THREE.BoxGeometry(1,1,1));}
 function tower(B,M,x,z,w,d,h,mat,tw,th,ry){B.add(boxUV(w,h,d,tw,th),mat,x,h/2,z,ry||0);return h;}
 function capRoof(B,M,x,y,z,w,d,ry){B.add(geoBox(),M.roof,x,y+.6,z,ry||0,0,0,w+.8,1.2,d+.8);}
-function road(B,M,x1,z1,x2,z2,wid,mat,y){const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const g=new THREE.PlaneGeometry(len,wid);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*len/(mat===M.asphalt?wid:8),uv.getY(i)*(mat===M.asphalt?1:wid/8));
+function road(B,M,x1,z1,x2,z2,wid,mat,y){const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const g=new THREE.PlaneGeometry(len,wid);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);if(mat===M.asphalt)uv.setXY(i,v,u*len/wid);else uv.setXY(i,u*len/8,v*wid/8);}
   B.add(g,mat,(x1+x2)/2,y||.06,(z1+z2)/2,-a);}
 function ground(B,mat,x,z,w,d,y,rep){const g=new THREE.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/(rep||20),uv.getY(i)*d/(rep||20));B.add(g,mat,x,y||0,z);}
 function treeAt(B,M,x,z,s){B.add(G.trk||(G.trk=new THREE.CylinderGeometry(.25,.35,3,6)),M.trunk,x,1.5*s,z,0,0,0,s,s,s);B.add(G.crown||(G.crown=new THREE.SphereGeometry(2.4,8,6)),M.tree,x,4.2*s,z,0,0,0,s,s*1.1,s);}
