@@ -90,7 +90,7 @@ function section(o){const {L,liv,doors,axles,cab,front,rear,key,sign}=o;const g=
   const lm=m('liner'+key,()=>new THREE.MeshStandardMaterial({map:linerTex(),alphaMap:alphaTex(key,L,doors,cab,'#202020'),alphaTest:.5,side:THREE.BackSide,roughness:.7}));const lg=bodyGeo(L,.94);g.add(new THREE.Mesh(lg,[hid,lm]));
   g.add(interior(L,doors,axles,cab,front,rear));
   axles.forEach((ax,i)=>{const isFront=front&&i===0;for(const s of [-1,1]){const w=wheel(isFront,s);w.position.set(ax,.52,s*(isFront?1.13:1.08));g.add(w);archTrim(g,ax,s);}});
-  g.userData.doors=doors.map(d=>doorSet(g,d,liv));
+  g.userData.doors=doors.map((d,i)=>{const ds=doorSet(g,d,liv);ds.first=!!front&&i===0;return ds;});
   if(front){const fm=m('fr'+liv.key+sign,()=>new THREE.MeshStandardMaterial({map:frontTex(liv,false,sign),roughness:.25,metalness:.2}));const lm2=S(new THREE.Color(liv.front||liv.upper).getHex(),.3,.25);const e=endGeo(1,.42,.55);const lo=new THREE.Mesh(e.loft,lm2);lo.position.x=L/2;g.add(lo);const fa=new THREE.Mesh(e.face,fm);fa.position.x=L/2;g.add(fa);
     const tint=m('wsT',()=>new THREE.MeshStandardMaterial({color:0x2a3a48,roughness:.05,metalness:.3,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));const wsg=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.75),tint);wsg.position.set(L/2+.22,1.95,0);wsg.rotation.set(0,Math.PI/2,0);wsg.rotateX(0);g.add(wsg);
     const blk=S(0x15171a,.6);for(const z of [-1.17,1.17]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.12),blk);pl.position.set(L/2+.18,1.95,z);g.add(pl);}const hd=new THREE.Mesh(new THREE.BoxGeometry(.3,.32,2.4),blk);hd.position.set(L/2+.08,2.86,0);g.add(hd);
@@ -176,7 +176,7 @@ function doorSet(g,d,liv){const set={d,p:0,leaves:[]};const frame=m('dframe',()=
   const hd=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,.16),frame);hd.position.set(d,2.8,HW-.02);g.add(hd);const led=new THREE.Mesh(new THREE.BoxGeometry(.1,.05,.02),m('dled',()=>new THREE.MeshStandardMaterial({color:0x40ff70,emissive:0x20ff60,emissiveIntensity:1})));led.position.set(d-.72,2.55,HW+.01);g.add(led);
   const st=new THREE.Mesh(new THREE.BoxGeometry(1.3,.04,.25),m('dstep',()=>new THREE.MeshStandardMaterial({color:0x5b626a,roughness:.7})));st.position.set(d,.36,HW-.1);g.add(st);
   return set;}
-function setDoor(set,p){set.p=p;const sm=t=>t*t*(3-2*t);const q1=sm(Math.min(1,p/.3)),q2=sm(Math.max(0,(p-.3)/.7));for(const L of set.leaves){const {s,W}=L.userData;L.position.x=set.d-s*W/2-s*.64*q2;L.position.z=HW-.03+.13*q1;}}
+function setDoor(set,p){set.p=p;const sm=t=>t*t*(3-2*t);const q1=sm(Math.min(1,p/.3)),q2=sm(Math.max(0,(p-.3)/.7));for(const L of set.leaves){const {s,W}=L.userData;if(set.first&&s<0){/* front leaf of the front door swings inward on its front hinge, clear of the mirror */const a=1.45*sm(p),xh=set.d+W,zh=HW-.03;L.rotation.y=-a;L.position.x=xh-W/2*Math.cos(a);L.position.z=zh-W/2*Math.sin(a);continue;}L.position.x=set.d-s*W/2-s*.64*q2;L.position.z=HW-.03+.13*q1;}}
 
 /* door animation: open when the camera is near a door (or when forced), plug out then slide apart */
 function update(v,dt,camWorld,force){const lp=v.worldToLocal(camWorld.clone());v.traverse(o=>{if(!o.userData||!o.userData.doors)return;const sec=o;const loc=sec.worldToLocal(camWorld.clone());for(const ds of sec.userData.doors){const near=force||(Math.abs(loc.x-ds.d)<4.5&&Math.abs(loc.z)<7&&loc.y<4);const target=near?1:0;const sp=dt/1.6;const p=ds.p+Math.max(-sp,Math.min(sp,target-ds.p));if(p!==ds.p)setDoor(ds,p);}});}
