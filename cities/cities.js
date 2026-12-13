@@ -300,7 +300,7 @@ function llTransit(B,M,r,bus){const Y=13,movers=[];const grp=new THREE.Group();
       m.cars.forEach((c,i)=>{const P=poseAt(m.path,s-dir*i*m.len,m.off,m.closed);c.position.set(P.x,P.y,P.z);c.rotation.y=-P.a+(dir<0?Math.PI:0);});}};}
 /* ---------- the island: railway loop through Los Liberty, Colter and Saint Valentine ---------- */
 const SV_OFF=[1400,-2600];
-const ISLAND=[[-1150,214],[1150,214],[2300,60],[3900,-700],[4200,-2100],[3950,-3700],[2600,-4350],[500,-4300],[-1300,-3950],[-3000,-3050],[-3500,-1750],[-3100,-480],[-2050,160]];
+const ISLAND=[[-1150,214],[1150,214],[2300,60],[3900,-700],[4200,-2100],[3950,-3700],[2600,-4350],[500,-4300],[-1300,-3950],[-3000,-4200],[-5200,-4650],[-7700,-4300],[-7900,-800],[-7400,2500],[-4800,2800],[-2900,2000],[-2050,420]];
 const RAIL=[[0,-700],[900,-700],[1500,-1100],[1700,-1800],[1500,-2220],[1000,-2235],[400,-2200],[-400,-2050],[-1400,-1720],[-2200,-1480],[-2650,-1000],[-2050,-760],[-900,-700]];
 function inPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,zi]=P[i],[xj,zj]=P[j];if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))c=!c;}return c;}
 function colter(B,M,r,ox,oz){B.mat('log',()=>new THREE.MeshStandardMaterial({map:tex('logT',128,128,(x,w,h)=>{x.fillStyle='#6b4a2c';x.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){x.fillStyle='#4a3220';x.fillRect(0,y+13,w,3);x.fillStyle='rgba(255,220,170,.1)';x.fillRect(0,y+2,w,3);}}),roughness:.95}));
@@ -335,9 +335,9 @@ function island(opt){const B=new Builder(),M=mats(B),r=rng(4242);
   station(0,-700,'LOS LIBERTY CENTRAL',true);station(1150,-2235,'SAINT VALENTINE',false);station(-2200,-1480,'COLTER',0);
   /* forests */
   const rp=[];for(let i=0;i<500;i++){const p=rail.getPointAt(i/500);rp.push([p.x,p.z]);}
-  const ok=(x,z)=>{if(!inPoly(x,z,ISLAND))return false;if(x>-760&&x<760&&z>-740&&z<260)return false;if(x>480&&x<3500&&z>-3250&&z<-1950)return false;if(Math.hypot(x+2200,z+1680)<320||Math.hypot(x+1000,z+1330)<360)return false;
+  const ok=(x,z)=>{if(!inPoly(x,z,ISLAND))return false;if(x<-2750&&x>-7100&&z>-3500&&z<1700)return false;if(x>-760&&x<760&&z>-740&&z<260)return false;if(x>480&&x<3500&&z>-3250&&z<-1950)return false;if(Math.hypot(x+2200,z+1680)<320||Math.hypot(x+1000,z+1330)<360)return false;
     for(const [a,b] of rp)if((a-x)**2+(b-z)**2<900)return false;return true;};
-  const trees=[];let tries=0;while(trees.length<3200&&tries<40000){tries++;const cx=-3200+r()*7300,cz=-4300+r()*4500;if(!ok(cx,cz))continue;trees.push([cx,cz,.9+r()*.9]);}
+  const trees=[];let tries=0;while(trees.length<3600&&tries<60000){tries++;const cx=-7400+r()*11600,cz=-4300+r()*4500;if(!ok(cx,cz))continue;trees.push([cx,cz,.9+r()*.9]);}
   const tm=new THREE.InstancedMesh(new THREE.ConeGeometry(4,12,7).translate(0,8,0),new THREE.MeshStandardMaterial({color:0x2c4f2a,roughness:1}),trees.length);const m4=new THREE.Matrix4();
   trees.forEach(([x,z,s],i)=>{m4.makeScale(s,s,s);m4.setPosition(x,0,z);tm.setMatrixAt(i,m4);});B.extra.push(tm);
   /* labels */
