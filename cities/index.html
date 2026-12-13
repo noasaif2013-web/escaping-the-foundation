@@ -7,6 +7,7 @@
 <div id="load">Building cities...</div>
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>City models (preview, not in the intro yet)</p>
 <button data-v="ll" class="on">Los Liberty<small>Downtown: New York x Dubai</small></button>
+<button data-v="llst">Los Liberty: Street level<small>Bodegas, barbers, delis</small></button>
 <button data-v="svd">Saint Valentine: Downtown<small>Modern, Chicago style, on Gold Lake</small></button>
 <button data-v="svo">Saint Valentine: Old Town<small>Old fashioned, Vilnius style</small></button>
 <button data-v="svg">Saint Valentine + Gold Lake<small>Whole city from above</small></button>
@@ -14,14 +15,14 @@
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="cities.js"></script>
 <script>
-const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;document.body.appendChild(ren.domElement);
 const sc=new THREE.Scene();
 {const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1d2d58');g.addColorStop(.45,'#6a6a9a');g.addColorStop(.62,'#e59a6a');g.addColorStop(.7,'#ffd49a');g.addColorStop(1,'#ffd49a');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
  const sky=new THREE.Mesh(new THREE.SphereGeometry(6000,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false}));sc.add(sky);}
 sc.fog=new THREE.Fog(0xe8a878,900,4200);
 sc.add(new THREE.HemisphereLight(0xffe0c0,0x30384a,.75));const sun=new THREE.DirectionalLight(0xffc890,1.35);sun.position.set(-900,700,500);sc.add(sun);const fill=new THREE.DirectionalLight(0x8aa4ff,.35);fill.position.set(800,400,-600);sc.add(fill);
-const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,1,12000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.49;
-let LL,SV;const V={ll:{p:[620,380,780],t:[0,60,-60],o:'LL'},svd:{p:[760,330,560],t:[160,90,-40],o:'SV'},svo:{p:[-120,220,380],t:[-480,10,-20],o:'SV'},svg:{p:[700,1200,1500],t:[-100,0,0],o:'SV'}};
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,2,12000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.49;
+let LL,SV;const V={ll:{p:[900,520,1000],t:[0,40,-160],o:'LL'},llst:{p:[-575,6,-139],t:[-470,5,-152],o:'LL'},svd:{p:[640,260,480],t:[150,50,-40],o:'SV'},svo:{p:[-120,220,380],t:[-480,10,-20],o:'SV'},svg:{p:[700,1200,1500],t:[-100,0,0],o:'SV'}};
 function show(k){const v=V[k];LL.visible=v.o==='LL';SV.visible=v.o==='SV';cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
 setTimeout(()=>{LL=CITY.losLiberty();SV=CITY.saintValentine();sc.add(LL);sc.add(SV);show('ll');document.getElementById('load').remove();},30);
 document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
