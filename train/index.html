@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - Intercity Train</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9cc8ea;font-family:Arial,sans-serif}
+#ui{position:fixed;left:14px;top:12px;color:#fff;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.6);max-height:96vh;overflow-y:auto}#ui h1{margin:0 0 3px;font:700 19px Arial}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 8px;font-size:12px}
+#ui button{display:block;margin:4px 0;padding:7px 13px;min-width:240px;text-align:left;background:rgba(20,22,28,.82);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font:600 13px Arial;cursor:pointer;text-shadow:none}
+#ui button.on{background:#d71f1a;border-color:#d71f1a}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
+<div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Intercity train (Lithuanian double-deck style)</p>
+<button data-v="all" class="on">Whole train</button><button data-v="front">Front / cab end</button><button data-v="side">Side & doors</button><button data-v="panto">Pantograph & wires</button>
+<button data-v="cabin">Cab car inside</button><button data-v="lower">Double-deck: lower deck</button><button data-v="upper">Double-deck: upper deck</button><button data-v="stair">Stairs & vestibule</button><button data-v="drv">Driver's cab</button></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Walk up to a door and it opens</div>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="trains.js"></script>
+<script>
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(1);ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.85;document.body.appendChild(ren.domElement);
+const sc=new THREE.Scene();{const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#4f8bc9');g.addColorStop(.5,'#b7d4ea');g.addColorStop(1,'#e8eef2');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+ sc.add(new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false})));const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide})));const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:0x6a6560}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;es.add(gr);sc.environment=new THREE.PMREMGenerator(ren).fromScene(es).texture;}
+sc.fog=new THREE.Fog(0xc9dbe8,250,1200);sc.add(new THREE.HemisphereLight(0xdfefff,0x8a7a66,.5));const sun=new THREE.DirectionalLight(0xfff0d8,1.4);sun.position.set(60,90,70);sc.add(sun);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.MeshStandardMaterial({color:0x6f8a4a,roughness:1}));grass.rotation.x=-Math.PI/2;grass.position.y=-.45;sc.add(grass);TRAIN.FLOORS.push(grass);
+const WY=5.9;TRAIN.track(sc,-400,200,0);TRAIN.track(sc,-400,200,-5);TRAIN.catenary(sc,-400,200,0,WY);TRAIN.platform(sc,-150,60,1.62,9,'LLX AIRPORT');
+const T=TRAIN.train(WY);sc.add(T);
+const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,3000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;
+const VW={all:{p:[30,9,26],t:[-25,2,0]},front:{p:[26,3.2,9],t:[12,2.4,0]},side:{p:[-14,2.2,9.5],t:[-26,2.4,0]},panto:{p:[6,9,10],t:[-4,5.5,0]},cabin:{p:[-9,2.95,-.2],t:[4,2.7,0]},
+ lower:{p:[-21.5,2.25,.1],t:[-32,1.9,0]},upper:{p:[-18,4.2,.2],t:[-32,3.9,0]},stair:{p:[-34.6,2.95,1.1],t:[-37.3,1.8,0]},drv:{p:[12.6,3.0,-.4],t:[18,2.2,0]}};
+function show(k){const v=VW[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('all');
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+let lt=performance.now();(function f(now){const dt=Math.min(.05,((now||lt)-lt)/1000);lt=now||lt;TRAIN.update(window.__doorsOpen?new THREE.Vector3(-40,2,1.5):cam.position,dt);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
+window.__show=show;window.WALK_FLOORS=TRAIN.FLOORS;
+</script>
+<script>/* first-person walk mode at human scale: feet on the real floors (roads, decks, ramps, car park levels), L = lock mouse, F = fly */
+(()=>{const W={on:false,fly:false,yaw:0,pitch:0,k:{},vy:0},EYE=1.7;const ui=document.getElementById('ui');
+ const btn=document.createElement('button');btn.textContent='Walk mode (WASD) - off';btn.style.marginTop='10px';btn.style.background='#1f6b3a';ui.appendChild(btn);
+ const help=document.createElement('div');help.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font:600 13px Arial;padding:8px 14px;border-radius:6px;display:none;z-index:5;text-align:center';
+ document.body.appendChild(help);const setHelp=()=>{help.innerHTML=(W.fly?'<b>FLYING</b> · WASD move · Space up / C down · Shift fast · <b>F</b> = land and walk':'<b>WALKING</b> · WASD walk · Shift run · <b>F</b> = fly')+' · <b>L</b>/click = lock mouse · Esc = free mouse';};
+ const ch=document.createElement('div');ch.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000;display:none;z-index:5';document.body.appendChild(ch);
+ const cv=ren.domElement,rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0);const floors=()=>window.WALK_FLOORS||[];
+ const floorBelow=(x,y,z)=>{rc.set(new THREE.Vector3(x,y,z),DOWN);rc.far=y+50;const h=rc.intersectObjects(floors(),false);return h.length?h[0].point.y:0;};
+ function setWalk(on){W.on=on;btn.textContent='Walk mode (WASD) - '+(on?'on':'off');btn.style.background=on?'#d71f1a':'#1f6b3a';help.style.display=on?'block':'none';ch.style.display=on?'block':'none';ctl.enableRotate=!on;ctl.enablePan=!on;ctl.enableZoom=!on;ctl.autoRotate=false;cam.fov=on?72:50;cam.updateProjectionMatrix();
+  if(on){const d=new THREE.Vector3();cam.getWorldDirection(d);W.yaw=Math.atan2(-d.x,-d.z);W.pitch=0;W.fly=false;/* land on the floor under where you are looking */const t=ctl.target;cam.position.set(t.x,floorBelow(t.x,t.y+60,t.z)+EYE,t.z);setHelp();cv.requestPointerLock&&cv.requestPointerLock();}else{document.exitPointerLock&&document.exitPointerLock();}}
+ btn.onclick=()=>setWalk(!W.on);cv.addEventListener('click',()=>{if(W.on&&document.pointerLockElement!==cv)cv.requestPointerLock();});
+ addEventListener('keydown',e=>{W.k[e.code]=true;if(e.code==='KeyL'){if(!W.on)setWalk(true);else cv.requestPointerLock();}if(W.on&&e.code==='KeyF'){W.fly=!W.fly;setHelp();}if(W.on&&['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>{W.k[e.code]=false;});
+ addEventListener('mousemove',e=>{if(!W.on||document.pointerLockElement!==cv)return;W.yaw-=e.movementX*.0022;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-e.movementY*.0022));});
+ let tl=null;cv.addEventListener('touchstart',e=>{if(!W.on)return;tl=[e.touches[0].clientX,e.touches[0].clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchmove',e=>{if(!W.on||!tl)return;const t=e.touches[0];W.yaw-=(t.clientX-tl[0])*.005;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-(t.clientY-tl[1])*.005));tl=[t.clientX,t.clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchend',e=>{W.k.TouchFwd=e.touches.length>1;if(!e.touches.length)tl=null;},{passive:true});
+ let last=performance.now();(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(W.on){const fw=new THREE.Vector3(-Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),-Math.cos(W.yaw)*Math.cos(W.pitch));const flat=new THREE.Vector3(-Math.sin(W.yaw),0,-Math.cos(W.yaw)),rt=new THREE.Vector3(Math.cos(W.yaw),0,-Math.sin(W.yaw));
+   const run=W.k.ShiftLeft||W.k.ShiftRight;const sp=(W.fly?(run?240:60):(run?9:4.5))*dt,mv=new THREE.Vector3();if(W.k.KeyW||W.k.ArrowUp||W.k.TouchFwd)mv.add(flat);if(W.k.KeyS||W.k.ArrowDown)mv.sub(flat);if(W.k.KeyD||W.k.ArrowRight)mv.add(rt);if(W.k.KeyA||W.k.ArrowLeft)mv.sub(rt);if(mv.lengthSq())mv.normalize().multiplyScalar(sp);
+   cam.position.add(mv);if(W.fly){if(W.k.Space)cam.position.y+=sp;if(W.k.KeyC)cam.position.y-=sp;}
+   else{/* feet follow the floor: step up ramps/curbs up to 1.2 m, fall down off edges */const feet=cam.position.y-EYE;const fy=floorBelow(cam.position.x,feet+1.2,cam.position.z);if(fy>=feet-.05){cam.position.y=fy+EYE;W.vy=0;}else{W.vy-=9.8*dt;const ny=feet+W.vy*dt;cam.position.y=Math.max(fy,ny)+EYE;if(ny<=fy)W.vy=0;}}
+   ctl.target.copy(cam.position).add(fw);}requestAnimationFrame(f);})(last);
+ window.__walk=setWalk;})();
+</script>
+</body></html>
