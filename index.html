@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Escaping the Foundation</title>
-<meta name="claude:search" content="A playable 3D browser game of Chapter 1, Escaping the Foundation: a red title reveal and a wake-up cutscene, then six third-person missions in which a D-class prisoner escapes a containment facility, flies a helicopter past a guarded bridge and drives a truck through the night. Alarm-red corridors, stealth, shootouts, entities and a self-destruct countdown. Mixes open-world crime, western and survival-horror ideas.">
+<title>Red Theft Cry 7</title>
+<meta name="claude:search" content="Red Theft Cry 7, a playable 3D browser game. Chapter 1, Escaping the Foundation: a red title reveal and a wake-up cutscene, then six third-person missions in which a D-class prisoner escapes a containment facility, flies a helicopter past a guarded bridge and drives a truck through the night. Alarm-red corridors, stealth, shootouts, entities and a self-destruct countdown. Mixes open-world crime, western and survival-horror ideas.">
 <style>
 /* VOICE: tense, dark survival horror with a blockbuster title
    IDEA: a containment-site terminal running the game
@@ -26,7 +26,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 #c{outline:none;touch-action:none;cursor:crosshair}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
-<h1 class="sr">Chapter 1: Escaping the Foundation</h1>
+<h1 class="sr">Red Theft Cry 7. Chapter 1: Escaping the Foundation</h1>
 <div class="stage"><canvas id="g3" width="960" height="600" aria-hidden="true"></canvas><canvas id="c" width="960" height="600" tabindex="0" aria-label="Game screen"></canvas></div>
 <script src="three.min.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
@@ -1803,7 +1803,7 @@ function drawDistressed(img,cx,cy,scale,alpha,glitch){
   else ctx.drawImage(img,x0,y0,w,h);
   ctx.restore();
 }
-function logoImg(){return distressed('logo',['ESCAPING THE','FOUNDATION'],[74,150],'#d71f1a');}
+function logoImg(){return distressed('logo7',['RED THEFT','CRY 7'],[110,170],'#d71f1a');}
 function hud(L,title,obj,hp,hpLabel){
   ctx.fillStyle='rgba(8,9,12,.85)';ctx.fillRect(0,H-28,W,28);ctx.fillStyle='#d71f1a';ctx.fillRect(0,H-28,W,2);
   txt(title,12,H-9,'400 14px Anton,Oswald,sans-serif','#ff6b63');
@@ -1836,8 +1836,8 @@ function drawTitle(){
   for(let i=0;i<60;i++){const y=(i*37+timeNow*20)%H;ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(0,y,W,1);}
   ctx.save();ctx.translate(0,(H-600)/2);
   if(!texCache.tl){const c=document.createElement('canvas');c.width=c.height=128;drawSCP(c.getContext('2d'),64,64,58,'#e9ecef',null);texCache.tl=c;}ctx.globalAlpha=.85;ctx.drawImage(texCache.tl,W/2-36,44,72,72);ctx.globalAlpha=1;
-  txt('CHAPTER 1',W/2,138,'600 15px Inter,sans-serif','#ff8a8a','center');
-  drawDistressed(logoImg(),W/2,250,.78,1,Math.random()<.03?.6:0);
+  drawDistressed(logoImg(),W/2,248,.68,1,Math.random()<.03?.6:0);
+  txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,382,'600 15px Inter,sans-serif','#ff8a8a','center');
   txt('PRESS ENTER TO START',W/2,420,'400 26px Anton,Oswald,sans-serif',pulse>.35?'#ffffff':'#9aa3ad','center');
   txt('Mission select: click a mission or press 1 to 6   ·   O: watch the intro again',W/2,452,'500 14px Inter,sans-serif','#9aa3ad','center');
   {const oy=(H-600)/2,nm=['1  Lockdown','2  Massacre','3  The Tunnel','4  Solution Failing','5  Still Hope','6  Freedom'],bw=140,gp=8,x0=W/2-(nm.length*bw+(nm.length-1)*gp)/2;titleRects=[];nm.forEach((n,i)=>{const x=x0+i*(bw+gp),y=466,hv=mouse.x>x&&mouse.x<x+bw&&mouse.y>y+oy&&mouse.y<y+oy+30;ctx.fillStyle=hv?'rgba(215,31,26,.85)':'rgba(255,255,255,.08)';ctx.fillRect(x,y,bw,30);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.strokeRect(x+.5,y+.5,bw-1,29);txt(n,x+bw/2,y+20,'600 13px Inter,sans-serif','#fff','center');titleRects.push([x,y+oy,bw,30]);});}
@@ -1853,7 +1853,7 @@ function drawIntro(have3D){
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(0,(H-600)/2);
     const t=introT,a=t<1?0:t<1.4?(t-1)/.4:t<5.4?1:Math.max(0,1-(t-5.4)/1);
     if(a>0){const gl=t<1.5?1-(t-1)*2:Math.random()<.02?.4:0;const sc=.8+(t-1)*.008;drawDistressed(logoImg(),W/2,270,sc,a,Math.max(0,gl));
-      const b=clamp((t-2.2)/.8,0,1)*a;txt('CHAPTER 1',W/2,410,'400 22px Anton,Oswald,sans-serif','rgba(255,255,255,'+b+')','center');
+      const b=clamp((t-2.2)/.8,0,1)*a;txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,410,'400 22px Anton,Oswald,sans-serif','rgba(255,255,255,'+b+')','center');
       ctx.fillStyle='rgba(215,31,26,'+b+')';ctx.fillRect(W/2-60,424,120,2);}
     ctx.restore();txt('Space to skip',W-16,H-14,'500 11px Inter,sans-serif','#555b64','right');
     return;}
@@ -2041,8 +2041,7 @@ function buildWorld(){
   Wd.birds=[];for(let i=0;i<22;i++){const b=bird();b.userData.r=20+rr()*40;b.userData.a=rr()*6;b.userData.h=18+rr()*14;b.userData.s=.25+rr()*.15;sc.add(b);Wd.birds.push(b);}
   const isl=new THREE.Mesh(new THREE.CylinderGeometry(170,185,2,40),mstd(0x5b6b52,{roughness:1}));isl.position.set(1020,.2,-60);sc.add(isl);
   const conc=mstd(0x8c9198,{roughness:.85}),dark=mstd(0x4a4f57,{roughness:.8});
-  const deck=box(320,1.6,13,mstd(0x4a4f58));deck.position.set(700,8,-60);sc.add(deck);for(let x=560;x<=840;x+=40){const p=box(3,8,3,mstd(0x3c4048));p.position.set(x,4,-60);sc.add(p);}
-  for(const tx of [620,780]){for(const z of [-66,-54]){const t=box(2.4,34,2.4,mstd(0x3c4048));t.position.set(tx,25,z);sc.add(t);}const cb=box(2.4,2,14,mstd(0x3c4048));cb.position.set(tx,41,-60);sc.add(cb);}
+  {const bg=new THREE.Group();ggBridge(bg);bg.scale.setScalar(.42);bg.position.set(700,0,-60);sc.add(bg);}
   const main=box(90,32,64,conc);main.position.set(1010,17,-60);sc.add(main);const wing=box(50,20,110,dark);wing.position.set(1075,11,-60);sc.add(wing);
   const towerM=mstd(0x6c7179);for(const [x,z] of [[965,-100],[965,-20],[1060,-130],[1060,10]]){const t=box(5,42,5,towerM);t.position.set(x,22,z);sc.add(t);}
   const stripe=box(90.4,2.5,64.4,mstd(0xd4a51c));stripe.position.set(1010,4,-60);sc.add(stripe);
@@ -2096,7 +2095,7 @@ function drawOpeningOverlay(){
       txt(sh.cap[0],x,y+4,'400 46px Anton,Oswald,Impact,sans-serif','#ffffff');if(sh.cap[1])txt(sh.cap[1].toUpperCase(),x+2,y+30,'600 13px Inter,sans-serif','rgba(255,255,255,.85)');ctx.restore();}}}
   else{ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     if(t>34){const tt=t-34,a=tt<.4?tt/.4:tt>3.6?Math.max(0,1-(tt-3.6)/.8):1;drawDistressed(logoImg(),W/2,H/2-10,.8+tt*.01,a,tt<.5?1-tt*2:0);
-      const b=clamp((tt-1)/.6,0,1)*a;txt('CHAPTER 1',W/2,H/2+120,'400 22px Anton,Oswald,sans-serif','rgba(255,255,255,'+b+')','center');}}
+      const b=clamp((tt-1)/.6,0,1)*a;txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,H/2+120,'400 22px Anton,Oswald,sans-serif','rgba(255,255,255,'+b+')','center');}}
   const bar=Math.round(H*.11);ctx.fillStyle='#000';ctx.fillRect(0,0,W,bar);ctx.fillRect(0,H-bar,W,bar);
   txt('Space to skip',W-18,H-bar/2+4,'500 11px Inter,sans-serif','rgba(255,255,255,.35)','right');
 }
