@@ -7,19 +7,19 @@
 <button data-v="all" class="on">Whole airport</button><button data-v="ent">Entrance (T3 arches & sign)</button><button data-v="dep">Departures level (bottom)</button><button data-v="arr">Arrivals level (top)</button>
 <button data-v="t3">Terminal 3 (national airline)</button><button data-v="t4">Terminal 4 (national airline)</button><button data-v="t1">Terminals 1 & 2 (international)</button><button data-v="land">Roads, parking & metro</button><button data-v="ramp">Ramp up to arrivals</button><button data-v="garA">Multi-storey car park A</button><button data-v="garIn">Inside car park (level 3)</button><button data-v="cars">Cars & buses up close</button><button data-v="isl">Taxi & bus islands (arrivals)</button><button data-v="rail">Metro & train station</button>
 <button data-v="twr">450 m control tower</button><button data-v="cab">Tower top</button><button data-v="rwy">Runways</button><button data-v="gate">At a gate</button><button id="xray">Show underground (X-ray): off</button><button data-v="apm" data-x="1">Underground airport train</button>
-<button id="night">Night: off</button><button id="spin">Auto-rotate: off</button></div>
+<button id="qual">Graphics: Medium</button><button id="night">Night: off</button><button id="spin">Auto-rotate: off</button></div>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="buses.js"></script><script src="gamecars.js"></script><script src="airport.js"></script>
 <script>
-const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.85;document.body.appendChild(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(1);ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.85;document.body.appendChild(ren.domElement);
 const sc=new THREE.Scene();const ctx=(f)=>{const c=document.createElement('canvas');c.width=16;c.height=512;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;};
 const daySky=ctx(x=>{const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#4f8bc9');g.addColorStop(.5,'#b7d4ea');g.addColorStop(1,'#e8eef2');x.fillStyle=g;x.fillRect(0,0,16,512);});
 const nightSky=ctx(x=>{const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#05070f');g.addColorStop(.45,'#14203a');g.addColorStop(.52,'#3a3f66');g.addColorStop(1,'#1a1d2a');x.fillStyle=g;x.fillRect(0,0,16,512);});
-const skyM=new THREE.MeshBasicMaterial({map:daySky,side:THREE.BackSide,fog:false});sc.add(new THREE.Mesh(new THREE.SphereGeometry(40000,32,16),skyM));
+const skyM=new THREE.MeshBasicMaterial({map:daySky,side:THREE.BackSide,fog:false,depthWrite:false});const SKY=new THREE.Mesh(new THREE.SphereGeometry(8000,32,16),skyM);SKY.renderOrder=-1;sc.add(SKY);
 {const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:daySky,side:THREE.BackSide})));window.ENV=new THREE.PMREMGenerator(ren).fromScene(es).texture;sc.environment=ENV;}
 sc.fog=new THREE.Fog(0xc9dbe8,4000,22000);const hemi=new THREE.HemisphereLight(0xdfefff,0x8a7a66,.5);sc.add(hemi);const sun=new THREE.DirectionalLight(0xfff0d8,1.5);sun.position.set(3000,4000,2500);sc.add(sun);
 const AP=AIRPORT.build();sc.add(AP);
-const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,90000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.495;
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,12000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.495;
 const VW={cars:{p:[372,12.2,383],t:[420,10.5,352]},garA:{p:[2180,55,600],t:[2450,10,300]},garIn:{p:[2300,8.5,264],t:[2480,7.9,264]},garB:{p:[2250,90,960],t:[2470,10,690]},ramp:{p:[-2120,40,520],t:[-1750,6,400]},park:{p:[-2050,180,950],t:[-2650,0,450]},isl:{p:[330,16,395],t:[450,10,346]},rail:{p:[180,45,1020],t:[0,15,800]},all:{p:[2900,2000,2300],t:[0,0,-900]},ent:{p:[520,14,600],t:[620,20,340]},dep:{p:[360,2.6,358],t:[620,3.5,340]},arr:{p:[360,12.4,360],t:[620,13,335]},t3:{p:[950,190,250],t:[450,20,-330]},t4:{p:[1850,190,250],t:[1350,20,-330]},t1:{p:[-2300,320,420],t:[-950,0,-250]},land:{p:[900,260,1300],t:[0,10,600]},twr:{p:[330,150,-100],t:[0,230,-420]},cab:{p:[70,445,-350],t:[0,428,-420]},rwy:{p:[-2400,70,-1650],t:[-200,0,-1850]},gate:{p:[230,18,-20],t:[420,10,10]},apm:{p:[-200,260,900],t:[0,-18,230]}};
 let night=false;let XR=false;function xray(on){XR=on;AIRPORT.setXray(on,AP.userData.UG);skyM.map=on?nightSky:(night?nightSky:daySky);skyM.needsUpdate=true;sc.fog.color.set(on||night?0x141a2a:0xc9dbe8);skyM.map=on?nightSky:(night?nightSky:daySky);skyM.needsUpdate=true;sc.fog.color.set(on||night?0x141a2a:0xc9dbe8);document.getElementById('xray').textContent='Show underground (X-ray): '+(on?'on':'off');}
 document.getElementById('xray').onclick=()=>xray(!XR);
@@ -29,7 +29,11 @@ function setNight(on){night=on;AIRPORT.setNight(on);skyM.map=on?nightSky:daySky;
 document.getElementById('night').onclick=()=>setNight(!night);
 document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;AP.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;window.__night=setNight;window.__xray=xray;
+const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;AP.userData.update(t);AIRPORT.cull(cam);SKY.position.copy(cam.position);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();
+/* graphics presets */const QS={Low:{pr:.75,far:6000,fog:[1500,5500]},Medium:{pr:1,far:11000,fog:[3000,10000]},High:{pr:Math.min(2,devicePixelRatio),far:12000,fog:[4000,11500]}};let QK='Medium';
+function setQuality(k){QK=k;const q=QS[k];ren.setPixelRatio(q.pr);ren.setSize(innerWidth,innerHeight);cam.far=q.far;cam.updateProjectionMatrix();sc.fog.near=q.fog[0];sc.fog.far=q.fog[1];document.getElementById('qual').textContent='Graphics: '+k;}
+document.getElementById('qual').onclick=()=>setQuality({Low:'Medium',Medium:'High',High:'Low'}[QK]);setQuality('Medium');
+window.__show=show;window.__night=setNight;window.__xray=xray;
 window.WALK_SPEED=30;window.WALK_FLOORS=AIRPORT.FLOORS;
 </script>
 <script>/* first-person walk mode at human scale: feet on the real floors (roads, decks, ramps, car park levels), L = lock mouse, F = fly */
