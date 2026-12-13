@@ -6,7 +6,7 @@
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Los Liberty International Airport (DXB × JFK × FRA)</p>
 <button data-v="all" class="on">Whole airport</button><button data-v="t3">Terminal 3 (national airline)</button><button data-v="t4">Terminal 4 (national airline)</button><button data-v="t1">Terminal 1 (international)</button><button data-v="t2">Terminal 2 (international)</button>
 <button data-v="core">Central core, roads & parking</button><button data-v="twr">450 m control tower</button><button data-v="cab">Tower top</button><button data-v="rwy">Runways</button><button data-v="gate">At a gate</button>
-<button id="night">Night: off</button><button id="spin">Auto-rotate: off</button></div>
+<button id="xray">Show underground (X-ray): off</button><button data-v="apm" data-x="1">Underground airport train</button><button data-v="hub" data-x="1">How people get in</button><button data-v="tun">Highway tunnel entrance</button><button id="night">Night: off</button><button id="spin">Auto-rotate: off</button></div>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="airport.js"></script>
 <script>
@@ -20,14 +20,16 @@ sc.fog=new THREE.Fog(0xc9dbe8,4000,22000);const hemi=new THREE.HemisphereLight(0
 const AP=AIRPORT.build();sc.add(AP);
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.5,90000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=.35;ctl.maxPolarAngle=Math.PI*.495;
 const VW={all:{p:[2300,1250,2500],t:[0,0,0]},t3:{p:[700,160,-180],t:[0,25,-640]},t4:{p:[-700,160,180],t:[0,25,640]},t1:{p:[-1500,280,-650],t:[-750,0,0]},t2:{p:[1500,280,650],t:[750,0,0]},
- core:{p:[520,260,560],t:[0,20,0]},twr:{p:[330,150,330],t:[0,230,0]},cab:{p:[70,445,70],t:[0,428,0]},rwy:{p:[-2400,70,-1650],t:[-200,0,-1470]},gate:{p:[-300,14,-470],t:[-280,6,-545]}};
-function show(k){const v=VW[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+ core:{p:[520,260,560],t:[0,20,0]},twr:{p:[330,150,330],t:[0,230,0]},cab:{p:[70,445,70],t:[0,428,0]},rwy:{p:[-2400,70,-1650],t:[-200,0,-1470]},gate:{p:[-300,14,-470],t:[-280,6,-545]},apm:{p:[-640,260,520],t:[-120,-20,-60]},hub:{p:[1300,520,1100],t:[300,-30,0]},tun:{p:[2020,45,-120],t:[1640,-8,-40]}};
+let night=false;let XR=false;function xray(on){XR=on;AIRPORT.setXray(on,AP.userData.UG);skyM.map=on?nightSky:(night?nightSky:daySky);skyM.needsUpdate=true;sc.fog.color.set(on||night?0x141a2a:0xc9dbe8);skyM.map=on?nightSky:(night?nightSky:daySky);skyM.needsUpdate=true;sc.fog.color.set(on||night?0x141a2a:0xc9dbe8);document.getElementById('xray').textContent='Show underground (X-ray): '+(on?'on':'off');}
+document.getElementById('xray').onclick=()=>xray(!XR);
+function show(k){const v=VW[k];const b=document.querySelector('#ui button[data-v="'+k+'"]');if(b)xray(!!b.dataset.x);cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
 document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('all');
-let night=false;function setNight(on){night=on;AIRPORT.setNight(on);skyM.map=on?nightSky:daySky;skyM.needsUpdate=true;sun.intensity=on?.12:1.5;sc.environment=on?null:ENV;hemi.intensity=on?.18:.5;sc.fog.color.set(on?0x141a2a:0xc9dbe8);ren.toneMappingExposure=on?1.1:.85;document.getElementById('night').textContent='Night: '+(on?'on':'off');}
+function setNight(on){night=on;AIRPORT.setNight(on);skyM.map=on?nightSky:daySky;skyM.needsUpdate=true;sun.intensity=on?.12:1.5;sc.environment=on?null:ENV;hemi.intensity=on?.18:.5;sc.fog.color.set(on?0x141a2a:0xc9dbe8);ren.toneMappingExposure=on?1.1:.85;document.getElementById('night').textContent='Night: '+(on?'on':'off');}
 document.getElementById('night').onclick=()=>setNight(!night);
 document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;AP.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;window.__night=setNight;
+const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;AP.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;window.__night=setNight;window.__xray=xray;
 window.WALK_SPEED=30;
 </script>
 <script>/* first-person walk mode: WASD + mouse, L or click to lock the mouse */
