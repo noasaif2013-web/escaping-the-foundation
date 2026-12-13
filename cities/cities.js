@@ -335,7 +335,7 @@ function island(opt){const B=new Builder(),M=mats(B),r=rng(4242);
   station(0,-700,'LOS LIBERTY CENTRAL',true);station(1150,-2235,'SAINT VALENTINE',false);station(-2200,-1480,'COLTER',0);
   /* forests */
   const rp=[];for(let i=0;i<500;i++){const p=rail.getPointAt(i/500);rp.push([p.x,p.z]);}
-  const ok=(x,z)=>{if(!inPoly(x,z,ISLAND))return false;if(x<-2750&&x>-7100&&z>-3500&&z<1700)return false;if(x>-760&&x<760&&z>-740&&z<260)return false;if(x>480&&x<3500&&z>-3250&&z<-1950)return false;if(Math.hypot(x+2200,z+1680)<320||Math.hypot(x+1000,z+1330)<360)return false;
+  const ok=(x,z)=>{if(!inPoly(x,z,ISLAND))return false;if(x<-2750&&x>-7100&&z>-3500&&z<1700)return false;{const HP=[[0,-600],[0,-1100],[700,-1700],[1400,-2060],[1400,-2320]];for(let i=0;i<HP.length-1;i++){const [ax,az]=HP[i],[bx,bz]=HP[i+1],vx=bx-ax,vz=bz-az,L2=vx*vx+vz*vz,t=Math.max(0,Math.min(1,((x-ax)*vx+(z-az)*vz)/L2));if(Math.hypot(x-ax-vx*t,z-az-vz*t)<230)return false;}for(const [sx,sz] of [[560,-1150],[300,-1920],[-420,-880]])if(Math.abs(x-sx)<200&&Math.abs(z-sz)<160)return false;}if(x>-760&&x<760&&z>-740&&z<260)return false;if(x>480&&x<3500&&z>-3250&&z<-1950)return false;if(Math.hypot(x+2200,z+1680)<320||Math.hypot(x+1000,z+1330)<360)return false;
     for(const [a,b] of rp)if((a-x)**2+(b-z)**2<900)return false;return true;};
   const trees=[];let tries=0;while(trees.length<3600&&tries<60000){tries++;const cx=-7400+r()*11600,cz=-4300+r()*4500;if(!ok(cx,cz))continue;trees.push([cx,cz,.9+r()*.9]);}
   const tm=new THREE.InstancedMesh(new THREE.ConeGeometry(4,12,7).translate(0,8,0),new THREE.MeshStandardMaterial({color:0x2c4f2a,roughness:1}),trees.length);const m4=new THREE.Matrix4();
@@ -352,5 +352,44 @@ function island(opt){const B=new Builder(),M=mats(B),r=rng(4242);
   const g=B.build();g.userData.update=t=>{for(const m of movers){const s=m.s0+m.dir*40*t;m.cars.forEach((c,i)=>{const P=poseAt(rail,s-m.dir*i*24.8,m.off,true);c.position.set(P.x,.45,P.z);c.rotation.y=-P.a+(m.dir<0?Math.PI:0);});}};
   return g;}
 
-return {losLiberty,saintValentine,island,SV_OFF,Builder,T};
+/* =========================== LIBERTY ROAD: Sheikh Zayed-style highway from Los Liberty to Saint Valentine, with suburbs =========================== */
+function sheikhZayed(){const B=new Builder(),M=mats(B),r=rng(9090);const g0=new THREE.Group();
+  B.mat('gantry',STD({map:tex('gantryT',256,64,(x,w,h)=>{x.fillStyle='#1e6b3a';x.fillRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(4,4,w-8,h-8);x.fillStyle='#fff';x.font='bold 22px Arial';x.fillText('↑ SAINT VALENTINE',12,28);x.font='18px Arial';x.fillText('Los Liberty · Airport ↓',12,52);}),emissive:0x113a22,roughness:.6}));
+  B.mat('fbridge',STD({color:0x9fd0d8,roughness:.1,metalness:.4,transparent:true,opacity:.7}));
+  const P=[[0,-600],[0,-1100],[700,-1700],[1400,-2060],[1400,-2320]];
+  const inCity=(x,z)=>(z>-720&&Math.abs(x)<720)||(z<-2240&&x>480&&x<2500);
+  const segs=[];for(let i=0;i<P.length-1;i++){const [x1,z1]=P[i],[x2,z2]=P[i+1],len=Math.hypot(x2-x1,z2-z1),dx=(x2-x1)/len,dz=(z2-z1)/len;segs.push({x1,z1,x2,z2,len,dx,dz,nx:-dz,nz:dx});}
+  const at=(s,t,o)=>[s.x1+s.dx*t+s.nx*o,s.z1+s.dz*t+s.nz*o];
+  const band=(s,o,w,mat,y,ext)=>{const e=ext||0;const [a,b]=at(s,-e,o),[c,d]=at(s,s.len+e,o);road(B,M,a,b,c,d,w,mat,y);};
+  for(const s of segs){band(s,-16,25,M.asphalt,.3,10);band(s,16,25,M.asphalt,.3,10);band(s,0,7,M.grass,.36,6);for(const o of [-41,41])band(s,o,11,M.asphalt,.28,8);for(const o of [-52,52])band(s,o,8,M.sidewalk,.33,8);
+    for(const o of [-3.8,3.8])band(s,o,.6,M.stone,.5,6);for(const o of [-29,29])band(s,o,2.5,M.grass,.34,6);
+    /* median palms + twin street lights */for(let t=12;t<s.len;t+=24){const [x,z]=at(s,t,0);palmAt(B,M,x,z,1+r()*.2,r()*6);if(Math.round(t/24)%2===0){B.add(new THREE.CylinderGeometry(.18,.25,14,6),M.steel,x+s.dx*6,7,z+s.dz*6);for(const sd of [-1,1]){const [lx,lz]=at(s,t+6,sd*5);B.add(geoBox(),M.glowWarm,lx,13.6,lz,0,0,0,2.2,.3,.8);B.add(geoBox(),M.steel,(lx+x+s.dx*6)/2,13.9,(lz+z+s.dz*6)/2,-Math.atan2(s.nz,s.nx),0,0,5,.2,.2);}}}
+    /* green sign gantries */for(let t=150;t<s.len-60;t+=330){for(const sd of [-1,1]){const [px,pz]=at(s,t,sd*31);B.add(geoBox(),M.steel,px,4.5,pz,0,0,0,.6,9,.6);}const [mx,mz]=at(s,t,0);const ang=-Math.atan2(s.nz,s.nx);B.add(geoBox(),M.steel,mx,9.2,mz,ang,0,0,64,.5,.5);
+      for(const sd of [-1,1]){const [sx,sz]=at(s,t,sd*16);B.add(geoBox(),'gantry',sx,7.8,sz,ang,0,0,14,3.2,.3);}}
+    /* elevated metro along the west/north side, gold stations */const MO=-62;for(let t=0;t<s.len;t+=30){const [x,z]=at(s,t,MO);if(inCity(x,z))continue;B.add(new THREE.CylinderGeometry(1,1.2,12,8),M.stoneW,x,6,z);}
+    {const [a,b]=at(s,0,MO),[c,d]=at(s,s.len,MO);const len=s.len;B.add(geoBox(),M.stoneW,(a+c)/2,13,(b+d)/2,-Math.atan2(s.dz,s.dx),0,0,len+6,1.6,8);}
+    for(let t=s.len*.5;t<s.len;t+=900){const [x,z]=at(s,t,MO);if(inCity(x,z))continue;const ang=-Math.atan2(s.dz,s.dx);const sh=new THREE.CylinderGeometry(11,11,70,24,1,true,0,Math.PI);sh.rotateZ(Math.PI/2);B.add(sh,M.gold,x,13.6,z,ang,0,0,1,.8,1);B.add(geoBox(),M.stoneW,x,12.6,z,ang,0,0,72,1,20);
+      /* glass footbridge over the highway to the far side */const [fx,fz]=at(s,t,-8);B.add(geoBox(),'fbridge',fx,9,fz,ang+Math.PI/2,0,0,110,4,6);for(const o of [-50,50]){const [tx,tz]=at(s,t,o);B.add(geoBox(),'fbridge',tx,4.5,tz,0,0,0,7,9,7);}}}
+  for(let i=1;i<P.length-1;i++){const [x,z]=P[i];const d=new THREE.CircleGeometry(62,40);d.rotateX(-Math.PI/2);B.add(d,M.asphalt,x,.29,z);}
+  /* the tower walls on both sides */const used=[];
+  for(const s of segs){for(const sd of [-1,1]){let t=40;while(t<s.len-30){const kind=r(),w=26+r()*22,d=24+r()*18;const off=sd*(60+Math.max(w,d)/2+8+(sd<0?16:0));const [x,z]=at(s,t,off);t+=Math.max(w,d)+14+r()*18;
+        if(inCity(x,z)||used.some(([ux,uz,ur])=>Math.hypot(ux-x,uz-z)<ur+Math.max(w,d)/2))continue;used.push([x,z,Math.max(w,d)/2]);const ang=-Math.atan2(s.dz,s.dx);
+        const office=r()<.3;const h=office?40+r()*50:110+Math.pow(r(),1.4)*230;
+        B.add(geoBox(),M.stoneW,x,4,z,ang,0,0,w+8,8,d+8);
+        if(office){tower(B,M,x,z,w,d,h,[M.terracotta,M.white,M.glassSilver][Math.floor(r()*3)],4,4,ang);capRoof(B,M,x,h,z,w,d,ang);}
+        else if(kind<.25){B.add(cylUV(w/2,w/2,h,20,4,4),[M.glassBlue,M.glassTeal][Math.floor(r()*2)],x,h/2,z);B.add(new THREE.ConeGeometry(w/2,20,20),M.glassBlue,x,h+10,z);}
+        else if(kind<.45){for(let i=0;i<Math.floor(h/4.4);i++)B.add(boxUV(w,4.4,w,4,4.4),M.glassTeal,x,i*4.4+2.2,z,ang+i*.03);}
+        else if(kind<.7){tower(B,M,x,z,w,d,h*.7,M.glassBlue,4,4,ang);tower(B,M,x,z,w*.7,d*.7,h,M.glassBlue,4,4,ang);B.add(new THREE.CylinderGeometry(.5,1.2,30,6),M.chrome,x,h+15,z);}
+        else if(kind<.85){tower(B,M,x,z,w,d,h,M.blackGlass,4,4,ang);B.add(geoBox(),M.gold,x,h+3,z,ang,0,0,w+.5,6,d+.5);}
+        else{tower(B,M,x,z,w,d,h,M.glassSilver,4,4,ang);tower(B,M,x,z,w*.5,d*.5,h+40,M.glassSilver,4,4,ang);}}}}
+  /* suburbs: villas with yards, streets, trees, each linked to the highway */
+  const suburb=(cx,cz,nx,nz,link)=>{ground(B,M.grass,cx,cz,nx*42+20,nz*38+20,.25,12);for(let i=0;i<=nx;i++)road(B,M,cx-nx*21+i*42,cz-nz*19-10,cx-nx*21+i*42,cz+nz*19+10,8,M.asphalt,.32);for(let j=0;j<=nz;j++)road(B,M,cx-nx*21-10,cz-nz*19+j*38,cx+nx*21+10,cz-nz*19+j*38,8,M.asphalt,.34);
+    const cols=['#f1e6cf','#e8c870','#d8dfe8','#e9a8a0','#f4f1ea','#cfe0c4'];for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const bx=cx-nx*21+i*42+21,bz=cz-nz*19+j*38+19;for(const [ox,oz] of [[-10,-9],[10,-9],[-10,9],[10,9]]){const hx=bx+ox,hz=bz+oz,ry=oz<0?0:Math.PI;
+        const k='vil'+Math.floor(r()*cols.length);B.mat(k,STD({map:T.pastel(cols[+k.slice(3)],+k.slice(3)),roughness:.85}));B.add(boxUV(11,6.5,9,11/2,6.5/2),k,hx,3.25,hz,ry);gable(B,M,r()<.5?M.tile:M.slate,hx,6.5,hz,10,3.2,11.6,ry+Math.PI/2);
+        if(r()<.35){const pool=new THREE.PlaneGeometry(5,3);pool.rotateX(-Math.PI/2);B.add(pool,M.water,hx+(ox<0?-3:3),.42,hz+(oz<0?-7:7));}if(r()<.7)treeAt(B,M,hx+(ox<0?-4:4),hz+(oz<0?6:-6),.6+r()*.3);}}
+    road(B,M,link[0],link[1],link[2],link[3],14,M.asphalt,.3);};
+  suburb(560,-1150,7,6,[0+16,-1100+0,420,-1150]);suburb(300,-1920,8,6,[300,-1800,555,-1640]);suburb(-420,-880,6,5,[-290,-880,-58,-880]);
+  const grp=B.build();grp.name='libertyRoad';return grp;}
+
+return {losLiberty,saintValentine,island,sheikhZayed,SV_OFF,Builder,T};
 })();
