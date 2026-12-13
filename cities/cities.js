@@ -93,6 +93,48 @@ function storeFront(B,M,x,z,w,d,face,upper,r){/* face: direction the shop front 
   B.add(geoBox(),M.roof,x,tot+.35,z,ry,0,0,w+.3,.7,d+.3);
   if(SHOPS[i][0]==='BARBER'){B.add(G.pole||(G.pole=new THREE.CylinderGeometry(.18,.18,1.6,8)),'pole',x+fx*(d/2+.35)+Math.cos(ry)*(w/2-.5),2.6,z+fz*(d/2+.35)-Math.sin(ry)*(w/2-.5));}
   if(upper>8&&r()<.35)waterTower(B,M,x,tot+.7,z);}
+/* =========================== THE LIBERTY MALL district (Dubai Mall x Burj Khalifa) =========================== */
+const MZ={x0:-272,x1:340,z0:-300,z1:116};const inMall=(x,z)=>x>MZ.x0&&x<MZ.x1&&z>MZ.z0&&z<MZ.z1;
+function mallDistrict(B,M,r){
+  B.mat('mallStone',STD({map:tex('mallStone',256,256,(x,w,h)=>{x.fillStyle='#e6d6b8';x.fillRect(0,0,w,h);for(let j=0;j<8;j++){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,j*32,w,2);}for(let i=0;i<8;i++){x.fillStyle='rgba(120,90,50,.12)';x.fillRect(i*32,0,2,h);}x.fillStyle='#3d5a6a';x.fillRect(0,96,w,60);x.fillStyle='rgba(255,230,170,.35)';for(let i=0;i<w;i+=32)x.fillRect(i+4,100,24,52);},true),roughness:.6}));
+  B.mat('mallGlass',STD({map:tex('mallGlass',256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#8fb8cc');g.addColorStop(1,'#2f5a70');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,226,170,.55)';for(let j=0;j<4;j++)for(let i=0;i<8;i++)if((i+j)%3)x.fillRect(i*32+3,j*64+6,26,50);x.fillStyle='#e8e4da';for(let i=0;i<=8;i++)x.fillRect(i*32,0,3,h);for(let j=0;j<=4;j++)x.fillRect(0,j*64,w,4);},true),roughness:.12,metalness:.5,emissive:0x2a2010}));
+  B.mat('mallSign',STD({map:tex('mallSign',1024,128,(x,w,h)=>{x.fillStyle='rgba(0,0,0,0)';x.fillStyle='#1b1b1b';x.fillRect(0,0,w,h);x.fillStyle='#d4a843';x.font='bold 84px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText('THE LIBERTY MALL',w/2,68);}),emissive:0xd4a843,emissiveIntensity:.5,roughness:.4}));
+  B.mat('sandBrick',STD({color:0xd9b98a,roughness:.9}));B.mat('woodDk',STD({color:0x5a3b22,roughness:.8}));
+  const cx0=120,cx1=332,cz0=-292,cz1=-40,H=30;
+  /* plaza paving over the whole district */ground(B,M.sidewalk,(MZ.x0+MZ.x1)/2,(MZ.z0+MZ.z1)/2,MZ.x1-MZ.x0-14,MZ.z1-MZ.z0-12,.34,6);
+  /* ---- the mall: stone base, glass upper bands, huge skylight vault, lit sign ---- */
+  B.add(boxUV(cx1-cx0,H,cz1-cz0,8,8),'mallStone',(cx0+cx1)/2,H/2,(cz0+cz1)/2);B.add(geoBox(),M.stoneW,(cx0+cx1)/2,H+.6,(cz0+cz1)/2,0,0,0,cx1-cx0+3,1.2,cz1-cz0+3);
+  for(const z of [-230,-165,-100]){const v=new THREE.CylinderGeometry(18,18,cx1-cx0-30,24,1,true,0,Math.PI);v.rotateZ(Math.PI/2);B.add(v,'mallGlass',(cx0+cx1)/2,H+1,z,0,0,0,1,.7,1);}
+  const dome=new THREE.SphereGeometry(30,24,12,0,Math.PI*2,0,Math.PI/2);B.add(dome,'mallGlass',(cx0+cx1)/2,H+1,-165,0,0,0,1,.55,1);
+  /* lakeside (south) facade: tall glass waterfront with white fins + canopy + sign */
+  B.add(boxUV(cx1-cx0-20,H-4,6,6,6),'mallGlass',(cx0+cx1)/2,(H-4)/2,cz1+3);for(let x=cx0+14;x<cx1-10;x+=9)B.add(geoBox(),M.stoneW,x,H/2,cz1+6.5,0,0,0,1,H,2);
+  B.add(geoBox(),M.stoneW,(cx0+cx1)/2,9,cz1+12,0,0,0,cx1-cx0-10,.8,14);B.add(geoBox(),'mallSign',(cx0+cx1)/2,H+5,cz1+4,0,0,0,110,13.5,1);
+  /* grand entrances: west (toward the Spire) and north */
+  for(const [ex,ez,ry] of [[cx0,-170,Math.PI/2],[(cx0+cx1)/2,cz0,0]]){B.add(geoBox(),M.stoneW,ex,15,ez,ry,0,0,48,30,14);const arch=new THREE.TorusGeometry(14,2.4,8,24,Math.PI);B.add(arch,M.gold,ex+(ry?-7:0),16,ez+(ry?0:-7),ry,0,0);B.add(boxUV(26,16,2,4,4),'mallGlass',ex+(ry?-7.5:0),8,ez+(ry?0:-7.5),ry);
+    for(const s of [-1,1]){const px=ex+(ry?-16:s*20),pz=ez+(ry?s*20:-16);B.add(new THREE.CylinderGeometry(1.6,1.8,18,16),M.stoneW,px,9,pz);palmAt(B,M,px+(ry?-8:0),pz+(ry?0:-8),1.2,r()*6);}}
+  /* waterfront promenade between mall and lake */ground(B,M.stone,(cx0+cx1)/2-60,-22,330,22,.42,4);
+  /* ---- the Liberty Fountain lake ---- */const LX=85,LZ=39,RX=150,RZ=58;{const sh=new THREE.Shape();sh.absellipse(0,0,RX,RZ,0,Math.PI*2,false,0);const lg=new THREE.ShapeGeometry(sh,64);lg.rotateX(-Math.PI/2);B.add(lg,M.water,LX,.46,LZ);
+    const rim=new THREE.RingGeometry(1,1.04,96);rim.rotateX(-Math.PI/2);B.add(rim,M.stoneW,LX,.5,LZ,0,0,0,RX,1,RZ);
+    for(let i=0;i<64;i++){const a=i/64*Math.PI*2;const x=LX+Math.cos(a)*(RX+6),z=LZ+Math.sin(a)*(RZ+6);if(z<-30||inLot(x,z))continue;B.add(new THREE.CylinderGeometry(.12,.15,5,6),M.steel,x,2.5,z);B.add(new THREE.SphereGeometry(.45,8,6),M.glowWarm,x,5.2,z);}
+    /* boardwalk across the lake to the souk */B.add(geoBox(),'woodDk',LX-60,1.2,LZ+20,.5,0,0,120,.5,6);}
+  /* ---- Liberty Spire plaza ---- */{const pl=new THREE.CircleGeometry(64,48);pl.rotateX(-Math.PI/2);B.add(pl,M.stone,-10,.44,-60);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;palmAt(B,M,-10+Math.cos(a)*58,-60+Math.sin(a)*58,1.1,a);}}
+  /* ---- souk (Souk Al Bahar style): low sand buildings, arches, wind towers, along the lake's south-west ---- */
+  for(let i=0;i<5;i++){const x=-250+i*36,z=96-((i%2)*10);B.add(boxUV(32,11,20,4,4),'sandBrick',x,5.5,z);for(let k=0;k<3;k++)B.add(new THREE.TorusGeometry(3,.6,6,12,Math.PI),'woodDk',x-10+k*10,4,z-10.2);B.add(boxUV(5,8,5,2,2),'sandBrick',x+10,15,z+4);B.add(geoBox(),'woodDk',x+10,19.3,z+4,0,0,0,5.6,.6,5.6);}
+  /* ---- Address-style hotel towers on the lake ---- */
+  for(const [hx,hz,h] of [[300,92,250],[-205,-150,210]]){tower(B,M,hx,hz,24,18,h,M.glassSilver,4,4,.3);const crown=new THREE.CylinderGeometry(0,20,40,4);B.add(crown,M.glassSilver,hx,h+18,hz,.3+Math.PI/4,0,0,1,1,.7);B.add(new THREE.CylinderGeometry(.5,1,30,6),M.chrome,hx,h+50,hz);B.add(geoBox(),M.stoneW,hx,5,hz,.3,0,0,46,10,36);}
+  /* ---- multi-storey car park for the mall ---- */for(let k=0;k<6;k++){B.add(geoBox(),M.stone,-170,k*3.6+.3,-250,0,0,0,150,.6,80);if(k)for(const [x,z,w,d] of [[-170,-210,150,.5],[-170,-290,150,.5],[-245,-250,.5,80],[-95,-250,.5,80]])B.add(geoBox(),M.stoneW,x,k*3.6+.9,z,0,0,0,w,1,d);}
+  for(let x=-240;x<=-100;x+=20)for(let z=-280;z<=-220;z+=20)B.add(geoBox(),M.stone,x,9,z,0,0,0,.8,18,.8);B.add(geoBox(),'mallSign',-170,22,-209,0,0,0,60,7,.6);
+  B.mat('fbridgeM',STD({color:0x9fd0d8,roughness:.1,metalness:.4,transparent:true,opacity:.7}));/* glass skybridges */B.add(geoBox(),'fbridgeM',-170+75+(cx0-(-95))/2,11,-250,0,0,0,cx0-(-95),5,6);
+  B.add(geoBox(),'fbridgeM',300,11,(116+cz1)/2,0,0,0,7,5,116-cz1);B.mat('fbridgeM',STD({color:0x9fd0d8,roughness:.1,metalness:.4,transparent:true,opacity:.7}));
+  /* palm boulevard around the district */for(let x=MZ.x0+10;x<MZ.x1;x+=22)for(const z of [MZ.z0+8,MZ.z1-8])if(!(z>0&&x>-270&&x<-60))palmAt(B,M,x,z,1,r()*6);for(let z=MZ.z0+20;z<MZ.z1;z+=22)for(const x of [MZ.x0+8,MZ.x1-8])palmAt(B,M,x,z,1,r()*6);
+  return {LX,LZ,RX,RZ};}
+const inLot=(x,z)=>false;
+function fountain(L){const g=new THREE.Group();const N=48,jets=[];const geo=new THREE.CylinderGeometry(.35,.9,1,8,1,true);geo.translate(0,.5,0);const mat=new THREE.MeshStandardMaterial({color:0xeaf6ff,emissive:0x9fd8ff,emissiveIntensity:.35,transparent:true,opacity:.75,depthWrite:false});
+  const mist=new THREE.SphereGeometry(1,10,8);const mm=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfe6ff,emissiveIntensity:.3,transparent:true,opacity:.35,depthWrite:false});
+  for(let i=0;i<N;i++){const t=i/(N-1),a=Math.PI*(.15+.7*t);const x=L.LX+Math.cos(a)*L.RX*.55*(i%2?1:.75),z=L.LZ+Math.sin(a)*L.RZ*.3-8+(i%3)*5;const j=new THREE.Mesh(geo,mat);j.position.set(x,.5,z);const m=new THREE.Mesh(mist,mm);m.position.set(x,1,z);g.add(j);g.add(m);jets.push([j,m,t,i]);}
+  g.userData.update=tt=>{const show=(tt%40);for(const [j,m,t,i] of jets){let h;if(show<12)h=20+60*Math.max(0,Math.sin(tt*2.2-t*9));else if(show<24)h=10+120*Math.abs(Math.sin(tt*1.3+i*.35));else if(show<34)h=(i%2?140:40)*(.6+.4*Math.sin(tt*3+t*6));else h=4;j.scale.set(1,h,1);m.position.y=h;m.scale.setScalar(2+h*.05);}};
+  return g;}
+
 function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234);
   B.mat('pole',()=>{const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,64);for(let j=-4;j<8;j++){x.fillStyle=j%2?'#c0392b':'#2a4fa0';x.beginPath();x.moveTo(0,j*10);x.lineTo(32,j*10+14);x.lineTo(32,j*10+19);x.lineTo(0,j*10+5);x.fill();}const t=new THREE.CanvasTexture(c);return new THREE.MeshStandardMaterial({map:t,emissive:0x222222});});
   const X0=-612,X1=612,Z0=-560,ZB=165;
@@ -100,32 +142,32 @@ function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234)
   if(opt.water!==false){const wg=new THREE.PlaneGeometry(2400,900);wg.rotateX(-Math.PI/2);B.add(wg,M.water,0,-.1,ZB+490);}
   const AV=[],ST=[];for(let x=X0;x<=X1;x+=68)AV.push(x);for(let z=Z0;z<=ZB-10;z+=52)ST.push(z);
   ground(B,M.sidewalk,0,(Z0-50+ZB-11)/2,X1-X0+100,ZB-11-Z0+60,.05,8);
-  for(const x of AV)road(B,M,x,Z0,x,ST[ST.length-1],14,M.asphalt,.12);for(const z of ST)road(B,M,X0,z,X1,z,12,M.asphalt,.16);
+  for(const x of AV){if(x>MZ.x0&&x<MZ.x1){road(B,M,x,Z0,x,MZ.z0,14,M.asphalt,.12);}else road(B,M,x,Z0,x,ST[ST.length-1],14,M.asphalt,.12);}for(const z of ST){if(z>MZ.z0&&z<MZ.z1){road(B,M,X0,z,MZ.x0,z,12,M.asphalt,.16);road(B,M,MZ.x1,z,X1,z,12,M.asphalt,.16);}else road(B,M,X0,z,X1,z,12,M.asphalt,.16);}
   road(B,M,X0-60,ZB,X1+60,ZB,22,M.asphalt,.2);road(B,M,X0-40,Z0-40,X1+40,Z0-40,20,M.asphalt,.2);road(B,M,X0-40,Z0-50,X0-40,ZB-11,20,M.asphalt,.24);road(B,M,X1+40,Z0-50,X1+40,ZB-11,20,M.asphalt,.24);
-  for(const x of AV)road(B,M,x,ST[ST.length-1],x,ZB-11,14,M.asphalt,.12);
+  for(const x of AV)road(B,M,x,ST[ST.length-1],x,ZB-11,14,M.asphalt,.12);const MD=mallDistrict(B,M,r);
   for(const z of ST){road(B,M,X0-40,z,X0-7,z,12,M.asphalt,.18);road(B,M,X1+7,z,X1+40,z,12,M.asphalt,.18);}
   road(B,M,X0-60,ZB-14,X1+60,ZB-14,6,M.sidewalk,.08);
   for(let x=X0-50;x<=X1+50;x+=22)palmAt(B,M,x,ZB+14,.9+r()*.3,r()*6);
-  const park={x0:150,x1:330,z0:-290,z1:-150};ground(B,M.grass,(park.x0+park.x1)/2,(park.z0+park.z1)/2,park.x1-park.x0+4,park.z1-park.z0+4,.3,10);for(let i=0;i<120;i++)treeAt(B,M,park.x0+8+r()*(park.x1-park.x0-16),park.z0+8+r()*(park.z1-park.z0-16),.8+r()*.6);
-  {const lg=new THREE.CircleGeometry(24,24);lg.rotateX(-Math.PI/2);B.add(lg,M.water,250,.36,-215);}
+  const park={x0:360,x1:540,z0:-500,z1:-380};ground(B,M.grass,(park.x0+park.x1)/2,(park.z0+park.z1)/2,park.x1-park.x0+4,park.z1-park.z0+4,.3,10);for(let i=0;i<120;i++)treeAt(B,M,park.x0+8+r()*(park.x1-park.x0-16),park.z0+8+r()*(park.z1-park.z0-16),.8+r()*.6);
+  {const lg=new THREE.CircleGeometry(24,24);lg.rotateX(-Math.PI/2);B.add(lg,M.water,450,.36,-440);}
   const special=[];let busSt=null;
   {const cx=-10,cz=-60;let y=0;const tiers=[[30,42],[27,40],[24,40],[21,36],[18,34],[15,32],[12,30],[9,28],[6,26]];tiers.forEach(([L,h],i)=>{for(let k=0;k<3;k++){const a=k*Math.PI*2/3+Math.PI/2,ln=L*(1-k*.08);B.add(boxUV(ln,h,13-i*.6,4,4),M.glassSilver,cx+Math.cos(a)*ln/2,y+h/2,cz+Math.sin(a)*ln/2,-a);}B.add(cylUV(9-i*.5,8.5-i*.5,h,12,4,4),M.glassSilver,cx,y+h/2,cz);y+=h;});
    B.add(new THREE.CylinderGeometry(3.2,4.5,40,12),M.chrome,cx,y+20,cz);B.add(new THREE.CylinderGeometry(.6,2.6,90,8),M.chrome,cx,y+85,cz);special.push([cx,cz,46]);}
-  {const cx=120,cz=-115;for(let i=0;i<48;i++){B.add(boxUV(26,4.4,26,4,4.4),M.glassTeal,cx,i*4.4+2.2,cz,i*.035);}B.add(geoBox(),M.roof,cx,48*4.4+1,cz,48*.035,0,0,24,2,24);special.push([cx,cz,22]);}
-  for(const [cx,cz,h] of [[-130,-110,300],[-95,-150,250]]){B.add(cylUV(17,17,h,3,4,4),M.glassBlue,cx,h/2,cz,.4);B.add(new THREE.ConeGeometry(17,30,3),M.glassBlue,cx,h+15,cz,.4);B.add(new THREE.CylinderGeometry(.4,.6,30,6),M.chrome,cx,h+45,cz);special.push([cx,cz,22]);}
+  {const cx=430,cz=-200;for(let i=0;i<48;i++){B.add(boxUV(26,4.4,26,4,4.4),M.glassTeal,cx,i*4.4+2.2,cz,i*.035);}B.add(geoBox(),M.roof,cx,48*4.4+1,cz,48*.035,0,0,24,2,24);special.push([cx,cz,22]);}
+  for(const [cx,cz,h] of [[-420,-390,300],[-370,-440,250]]){B.add(cylUV(17,17,h,3,4,4),M.glassBlue,cx,h/2,cz,.4);B.add(new THREE.ConeGeometry(17,30,3),M.glassBlue,cx,h+15,cz,.4);B.add(new THREE.CylinderGeometry(.4,.6,30,6),M.chrome,cx,h+45,cz);special.push([cx,cz,22]);}
   {const sx=250,sz=ZB+150;const isl=new THREE.CylinderGeometry(34,38,4,32);B.add(isl,M.sand,sx,1,sz);road(B,M,sx,ZB+30,sx,sz-30,8,M.asphalt,1.2);
    const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(52,0);sh.quadraticCurveTo(50,140,6,250);sh.lineTo(0,250);sh.closePath();const sg=new THREE.ExtrudeGeometry(sh,{depth:30,bevelEnabled:true,bevelSize:2,bevelThickness:2,curveSegments:16});sg.translate(-20,0,-15);B.add(sg,M.sailWhite,sx,3,sz,-Math.PI/2);
    B.add(new THREE.CylinderGeometry(2.4,3.2,280,10),M.sailWhite,sx,140,sz-22);for(let i=0;i<6;i++){B.add(geoBox(),M.steel,sx,30+i*38,sz-10,0,0,0,32,1.2,1.2);}
    B.add(new THREE.CylinderGeometry(14,14,1.2,24),M.sailWhite,sx-28,200,sz-10);}
-  {const cx=-230,cz=-200;let y=0;for(const [w,h] of [[56,90],[44,110],[34,70],[22,40],[12,20]]){y+=h;B.add(boxUV(w,h,w,4,4),M.deco,cx,y-h/2,cz);B.add(geoBox(),M.stone,cx,y+.5,cz,0,0,0,w+1.2,1.2,w+1.2);}
+  {const cx=-480,cz=-130;let y=0;for(const [w,h] of [[56,90],[44,110],[34,70],[22,40],[12,20]]){y+=h;B.add(boxUV(w,h,w,4,4),M.deco,cx,y-h/2,cz);B.add(geoBox(),M.stone,cx,y+.5,cz,0,0,0,w+1.2,1.2,w+1.2);}
    B.add(new THREE.CylinderGeometry(4,5.5,30,8),M.stone,cx,y+15,cz);B.add(new THREE.CylinderGeometry(.6,2,46,8),M.steel,cx,y+53,cz);special.push([cx,cz,32]);}
-  {const cx=-200,cz=30;tower(B,M,cx,cz,34,34,150,M.decoDark,4,4);tower(B,M,cx,cz,26,26,210,M.decoDark,4,4);let y=210;for(let i=0;i<6;i++){const rr=12-i*1.8;B.add(new THREE.CylinderGeometry(rr*.85,rr,12,4,1),M.chrome,cx,y+6+i*.01,cz,Math.PI/4);y+=11;}B.add(new THREE.ConeGeometry(2,46,8),M.chrome,cx,y+23,cz);special.push([cx,cz,20]);}
-  {const cx=40,cz=-230;tower(B,M,cx,cz,40,40,100,M.deco,4,4);tower(B,M,cx,cz,30,30,170,M.deco,4,4);tower(B,M,cx,cz,20,20,215,M.deco,4,4);pyramid(B,M.gold,cx,215,cz,20,22,20);special.push([cx,cz,22]);}
+  {const cx=-470,cz=40;tower(B,M,cx,cz,34,34,150,M.decoDark,4,4);tower(B,M,cx,cz,26,26,210,M.decoDark,4,4);let y=210;for(let i=0;i<6;i++){const rr=12-i*1.8;B.add(new THREE.CylinderGeometry(rr*.85,rr,12,4,1),M.chrome,cx,y+6+i*.01,cz,Math.PI/4);y+=11;}B.add(new THREE.ConeGeometry(2,46,8),M.chrome,cx,y+23,cz);special.push([cx,cz,20]);}
+  {const cx=50,cz=-420;tower(B,M,cx,cz,40,40,100,M.deco,4,4);tower(B,M,cx,cz,30,30,170,M.deco,4,4);tower(B,M,cx,cz,20,20,215,M.deco,4,4);pyramid(B,M.gold,cx,215,cz,20,22,20);special.push([cx,cz,22]);}
   const inSpecial=(x,z,w)=>special.some(([sx,sz,sr])=>Math.abs(x-sx)<sr+w/2+4&&Math.abs(z-sz)<sr+w/2+4);
   /* a row of small street-front buildings filling one side of a block */
   const frontRow=(x0,x1,zf,depth,face,maxUp)=>{let x=x0;while(x<x1-5){let w=8+r()*5;if(x+w>x1)w=x1-x;const up=r()<.35?0:(r()<.6?4+Math.floor(r()*3)*3.2:10+Math.floor(r()*4)*3.2);storeFront(B,M,x+w/2,zf-Math.cos(face)*depth/2,w-.4,depth,face,Math.min(up,maxUp),r);x+=w;}};
   for(let ai=0;ai<AV.length-1;ai++)for(let si=0;si<ST.length-1;si++){const bx0=AV[ai]+9,bx1=AV[ai+1]-9,bz0=ST[si]+8,bz1=ST[si+1]-8;const cx=(bx0+bx1)/2,cz=(bz0+bz1)/2;
-    if(cx>park.x0-10&&cx<park.x1+10&&cz>park.z0-10&&cz<park.z1+10)continue;
+    if(cx>park.x0-10&&cx<park.x1+10&&cz>park.z0-10&&cz<park.z1+10)continue;if(inMall(cx,cz))continue;
     if(ai===3&&si===4){busSt=busStation(B,M,r,bx0,bx1,bz0,bz1);continue;}
     const dc=Math.hypot(cx+10,cz+60),core=dc<200,mid=dc<380;
     if(!core&&!mid){/* neighbourhood: shops + walk-ups on both street fronts, brownstones behind */
@@ -147,7 +189,7 @@ function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234)
   {const zl=ST[ST.length-1]+7,zf=ZB-20;for(let ai=0;ai<AV.length-1;ai++){const bx0=AV[ai]+9,bx1=AV[ai+1]-9;if(250>bx0-10&&250<bx1+10){frontRow(bx0,240,zf,zf-zl-2,0,10);frontRow(262,bx1,zf,zf-zl-2,0,10);continue;}frontRow(bx0,bx1,zf,zf-zl-2,0,r()<.5?10:20);}}
   /* strips between the grid and the ring road */
   for(let si=0;si<ST.length-1;si++){const z0=ST[si]+8,z1=ST[si+1]-8;for(const [xa,face] of [[X0-32,Math.PI/2],[X1+32,-Math.PI/2]]){let z=z0;while(z<z1-5){const w=Math.min(8+r()*4,z1-z);const fx=Math.sin(face);storeFront(B,M,xa-fx*7.5,z+w/2,w-.4,15,face,r()<.5?0:7,r);z+=w;}}}
-  const upd=llTransit(B,M,r,busSt);const gg=B.build();gg.userData.update=upd;return gg;}
+  const upd=llTransit(B,M,r,busSt);const gg=B.build();const FT=fountain(MD);gg.add(FT);gg.userData.update=t=>{upd(t);FT.userData.update(t);};return gg;}
 /* =========================== SAINT VALENTINE =========================== */
 function svDowntown(B,M,r,ox,oz,river){
   const X0=ox-60,X1=ox+330,Z0=oz-260,Z1=oz+230;const AV=[],ST=[];for(let x=X0;x<=X1;x+=60)AV.push(x);for(let z=Z0;z<=Z1;z+=54)ST.push(z);
