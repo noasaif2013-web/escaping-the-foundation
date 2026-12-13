@@ -5,10 +5,10 @@
 #ui button.on{background:#d71f1a;border-color:#d71f1a}.sep{font-size:11px;color:#eee;margin:8px 0 2px;letter-spacing:1px;text-transform:uppercase}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Bus & trolleybus models</p>
 <button data-v="all" class="on">All four on the street</button>
-<div class="sep">Outside</div><button data-v="b12">12 m bus</button><button data-v="a18">18 m articulated bus</button><button data-v="t12">12 m trolleybus</button><button data-v="t18">18 m articulated trolleybus</button><button data-v="fr">Front close-up</button><button data-v="poles">Trolley poles & wires</button><button data-v="stop">Bus stop</button>
+<div class="sep">Outside</div><button data-v="b12">12 m bus</button><button data-v="a18">18 m articulated bus</button><button data-v="t12">12 m trolleybus</button><button data-v="t18">18 m articulated trolleybus</button><button data-v="fr">Front close-up</button><button data-v="wf">Front wheel</button><button data-v="wr">Back wheel</button><button data-v="door">Doors (walk up to open)</button><button data-v="poles">Trolley poles & wires</button><button data-v="stop">Bus stop</button>
 <div class="sep">Inside</div><button data-v="i12">Inside 12 m bus</button><button data-v="ia">Inside articulated bus (joint)</button><button data-v="it">Inside trolleybus</button><button data-v="cab">Driver's cab</button>
 <button id="spin">Auto-rotate: off</button></div>
-<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
+<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan · Doors open when you walk up · O = open all doors</div>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="buses.js"></script>
 <script>
 const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.8;document.body.appendChild(ren.domElement);
@@ -35,12 +35,13 @@ const st=BUS.stop('Katedros a.');st.position.set(48,.15,9.2);st.rotation.y=Math.
 /* cameras */
 const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.05,2000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=.6;ctl.maxPolarAngle=Math.PI*.495;
 const VW={all:{p:[72,13,-9],t:[10,2,3]},b12:{p:[58,3.2,10.6],t:[46,1.6,3]},a18:{p:[34,3.4,10.8],t:[15,1.6,3]},t12:{p:[5,4.2,10.8],t:[-9,2.6,3]},t18:{p:[-20,4.5,10.8],t:[-38,2.6,3]},fr:{p:[59,2.3,6.5],t:[54,1.6,3.2]},poles:{p:[2,8,10],t:[-12,5,3.2]},stop:{p:[56.5,2.3,7.6],t:[48,1.5,9.4]},
- i12:{p:[52.6,1.95,3.4],t:[42,1.5,3.2]},ia:{p:[22,1.95,3.4],t:[12,1.4,3.2]},it:{p:[-4.4,1.95,3.4],t:[-16,1.5,3.2]},cab:{p:[52.3,2.15,2.58],t:[56,.95,2.75]}};
+ i12:{p:[52.6,1.95,3.4],t:[42,1.5,3.2]},ia:{p:[22,1.95,3.4],t:[12,1.4,3.2]},it:{p:[-4.4,1.95,3.4],t:[-16,1.5,3.2]},cab:{p:[52.3,2.15,2.58],t:[56,.95,2.75]},wf:{p:[52.6,.75,6.0],t:[51.3,.52,4.3]},wr:{p:[46.7,.75,6.0],t:[45.4,.52,4.3]},door:{p:[50.5,1.7,8.0],t:[48.5,1.5,4.4]}};
 function show(k){const v=VW[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
 document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('all');
 document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-(function f(){ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;
+let DOPEN=false;addEventListener('keydown',e=>{if(e.code==='KeyO')DOPEN=!DOPEN;});let lt=performance.now();
+(function f(now){const dt=Math.min(.05,((now||lt)-lt)/1000);lt=now||lt;for(const k in V)BUS.update(V[k],dt,cam.position,DOPEN||window.__forceDoors);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;
 
 window.WALK_SPEED=4;
 /* first-person walk mode: WASD + mouse, L or click to lock the mouse */

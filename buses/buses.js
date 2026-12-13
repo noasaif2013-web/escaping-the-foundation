@@ -21,10 +21,11 @@ function sideTex(key,L,liv,doors,axles,cab){return ct('side'+key,2048,512,(x,w,h
     /* logos */x.fillStyle='#fff';x.font='bold 30px Arial';x.textAlign='center';x.fillText(liv.logo||'VVT',X(right?-L*.18:L*.18),Yp(V(.95)));
     x.font='bold 22px Arial';x.fillText(liv.fleet||'4562',X(right?L/2-2.6:-L/2+1.2),Yp(V(.78)));};
   half(0,true);half(h/2,false);});}
-function alphaTex(key,L,doors,cab){return ct('alpha'+key,1024,512,(x,w,h)=>{const mpx=w/L;x.fillStyle='#fff';x.fillRect(0,0,w,h);
-  const half=(oy,right)=>{const H=h/2,Yp=v=>oy+H-v*H,X=xx=>right?(xx+L/2)*mpx:(L/2-xx)*mpx;x.fillStyle='#404040';x.fillRect(0,Yp(V(2.74)),w,Yp(V(1.26))-Yp(V(2.74)));x.fillStyle='#fff';for(let k=-L/2+.2;k<L/2;k+=1.45)x.fillRect(X(k)-3,0,6,h);
-    if(right)for(const d of doors){const dw=1.25*mpx,cx=X(d);x.fillStyle='#fff';x.fillRect(cx-dw/2-4,oy,dw+8,H);x.fillStyle='#404040';for(const s of [-1,1])x.fillRect(cx+s*dw/4-dw/4+4,Yp(V(2.68)),dw/2-8,Yp(V(1.0))-Yp(V(2.68)));}
-    if(cab&&!right){x.fillStyle='#404040';x.fillRect(X(L/2-.3),Yp(V(2.7)),Math.abs(X(L/2-2.2)-X(L/2-.3)),Yp(V(1.3))-Yp(V(2.7)));}};half(0,true);half(h/2,false);});}
+const AX={};function alphaTex(key,L,doors,cab,win){win=win||'#9a9a9a';return ct('alpha'+key+win,1024,512,(x,w,h)=>{const mpx=w/L;x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  const half=(oy,right)=>{const H=h/2,Yp=v=>oy+H-v*H,X=xx=>right?(xx+L/2)*mpx:(L/2-xx)*mpx;x.fillStyle=win;x.fillRect(0,Yp(V(2.74)),w,Yp(V(1.26))-Yp(V(2.74)));x.fillStyle='#fff';for(let k=-L/2+.2;k<L/2;k+=1.45)x.fillRect(X(k)-3,0,6,h);
+    if(right)for(const d of doors){const dw=1.25*mpx,cx=X(d);x.fillStyle='#000';x.fillRect(cx-dw/2,Yp(V(2.78)),dw,oy+H-Yp(V(2.78)));}
+    for(const ax of (AX[key]||[])){x.fillStyle='#000';x.beginPath();x.arc(X(ax),Yp(V(.52)),.66*mpx,Math.PI,0);x.lineTo(X(ax)+.66*mpx,oy+H);x.lineTo(X(ax)-.66*mpx,oy+H);x.fill();}
+    if(cab&&!right){x.fillStyle=win;x.fillRect(X(L/2-.3),Yp(V(2.7)),Math.abs(X(L/2-2.2)-X(L/2-.3)),Yp(V(1.3))-Yp(V(2.7)));}};half(0,true);half(h/2,false);});}
 function linerTex(){return ct('liner',256,512,(x,w,h)=>{for(const oy of [0,h/2]){x.fillStyle='#d9dde1';x.fillRect(0,oy,w,h/2);x.fillStyle='#9aa3ab';x.fillRect(0,oy+h/2*(1-V(1.22)),w,h/2*V(1.22));x.fillStyle='#e9ecef';x.fillRect(0,oy,w,h/2*(1-V(2.8)));}});}
 /* extruded body with per-side UVs (non-indexed) */
 function bodyGeo(L,shrink){const pr=profile(56);const sh=new THREE.Shape();pr.forEach(([z,y],i)=>{z*=shrink||1;y=YC+(y-YC)*(shrink||1);i?sh.lineTo(z,y):sh.moveTo(z,y);});sh.closePath();
@@ -63,7 +64,7 @@ function interior(L,doors,axles,cab,front,rear){const g=new THREE.Group();const 
   const fl=new THREE.Mesh(new THREE.BoxGeometry(L-.1,.06,2.35),m('bfl',()=>new THREE.MeshStandardMaterial({map:ct('bflT',128,128,(x,w,h)=>{x.fillStyle='#4b5158';x.fillRect(0,0,w,h);for(let i=0;i<1600;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.1)':'rgba(0,0,0,.15)';x.fillRect(Math.random()*w,Math.random()*h,2,2);}},true),roughness:.85})));fl.position.y=FLOOR;g.add(fl);
   for(const d of doors){const e=new THREE.Mesh(new THREE.BoxGeometry(1.3,.065,.08),yel);e.position.set(d,FLOOR+.01,1.1);g.add(e);}
   const ce=new THREE.Mesh(new THREE.BoxGeometry(L-.1,.05,1.5),S(0xeef0f2,.6));ce.position.y=2.86;g.add(ce);for(const s of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(L-.6,.03,.14),m('blite',()=>new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf2f8ff,emissiveIntensity:1.2})));l.position.set(0,2.83,s*.62);g.add(l);}
-  /* wheel housings with seats on top */for(const ax of axles)for(const s of [-1,1]){if(s>0&&doors.some(d=>Math.abs(d-ax)<1.2))continue;const wh=new THREE.Mesh(new THREE.BoxGeometry(1.3,.55,.6),S(0x5b626a,.6));wh.position.set(ax,FLOOR+.27,s*.88);g.add(wh);}
+  /* wheel housings with seats on top */for(const ax of axles)for(const s of [-1,1]){if(s>0&&doors.some(d=>Math.abs(d-ax)<1.2))continue;const wh=new THREE.Mesh(new THREE.BoxGeometry(1.4,.22,.62),S(0x5b626a,.6));wh.position.set(ax,1.25,s*.9);g.add(wh);const wi=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,.04),S(0x5b626a,.6));wi.position.set(ax,.81,s*.58);g.add(wi);}
   /* seats: forward facing pairs, skip doors and the wheelchair bay */
   const blocked=(x,s)=>{if(s>0&&doors.some(d=>Math.abs(d-x)<1.0))return true;if(cab&&x>L/2-2.4)return true;if(s<0&&Math.abs(x-(doors[1]!=null?doors[1]:99))<1.3)return true;if(x>L/2-.8||x<-L/2+.5)return true;return false;};
   for(let x=-L/2+.9;x<L/2-.6;x+=.78)for(const s of [-1,1]){if(blocked(x,s))continue;const onW=axles.some(a=>Math.abs(a-x)<.7);for(const zz of [s*.93,s*.5]){seat(g,x,zz,0);if(onW){g.children[g.children.length-1].position.y+=.5;}}}
@@ -85,10 +86,11 @@ function interior(L,doors,axles,cab,front,rear){const g=new THREE.Group();const 
 /* ---------- one body section ---------- */
 function section(o){const {L,liv,doors,axles,cab,front,rear,key,sign}=o;const g=new THREE.Group();
   const hid=m('hid',()=>new THREE.MeshBasicMaterial({visible:false}));
-  const body=m('body'+key,()=>new THREE.MeshStandardMaterial({map:sideTex(key,L,liv,doors,axles,cab),alphaMap:alphaTex(key,L,doors,cab),transparent:true,roughness:.3,metalness:.25}));g.add(new THREE.Mesh(bodyGeo(L),[hid,body]));
-  const lm=m('liner'+key,()=>new THREE.MeshStandardMaterial({map:linerTex(),alphaMap:alphaTex(key,L,doors,cab),alphaTest:.5,side:THREE.BackSide,roughness:.7}));const lg=bodyGeo(L,.94);g.add(new THREE.Mesh(lg,[hid,lm]));
+  AX[key]=axles;const body=m('body'+key,()=>new THREE.MeshStandardMaterial({map:sideTex(key,L,liv,doors,axles,cab),alphaMap:alphaTex(key,L,doors,cab,'#a8a8a8'),transparent:true,roughness:.3,metalness:.25}));g.add(new THREE.Mesh(bodyGeo(L),[hid,body]));
+  const lm=m('liner'+key,()=>new THREE.MeshStandardMaterial({map:linerTex(),alphaMap:alphaTex(key,L,doors,cab,'#202020'),alphaTest:.5,side:THREE.BackSide,roughness:.7}));const lg=bodyGeo(L,.94);g.add(new THREE.Mesh(lg,[hid,lm]));
   g.add(interior(L,doors,axles,cab,front,rear));
-  const wg=new THREE.CylinderGeometry(.5,.5,.3,24);wg.rotateX(Math.PI/2);const tire=S(0x141414,.9),rim=S(0xc9ced3,.3,.8);for(const ax of axles)for(const s of [-1,1]){const w=new THREE.Mesh(wg,tire);w.position.set(ax,.5,s*1.1);g.add(w);const r=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.32,16).rotateX(Math.PI/2),rim);r.position.set(ax,.5,s*1.1);g.add(r);}
+  axles.forEach((ax,i)=>{const isFront=front&&i===0;for(const s of [-1,1]){const w=wheel(isFront,s);w.position.set(ax,.52,s*(isFront?1.13:1.08));g.add(w);archTrim(g,ax,s);}});
+  g.userData.doors=doors.map(d=>doorSet(g,d,liv));
   if(front){const fm=m('fr'+liv.key+sign,()=>new THREE.MeshStandardMaterial({map:frontTex(liv,false,sign),roughness:.25,metalness:.2}));const lm2=S(new THREE.Color(liv.front||liv.upper).getHex(),.3,.25);const e=endGeo(1,.42,.55);const lo=new THREE.Mesh(e.loft,lm2);lo.position.x=L/2;g.add(lo);const fa=new THREE.Mesh(e.face,fm);fa.position.x=L/2;g.add(fa);
     const tint=m('wsT',()=>new THREE.MeshStandardMaterial({color:0x2a3a48,roughness:.05,metalness:.3,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));const wsg=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.75),tint);wsg.position.set(L/2+.22,1.95,0);wsg.rotation.set(0,Math.PI/2,0);wsg.rotateX(0);g.add(wsg);
     const blk=S(0x15171a,.6);for(const z of [-1.17,1.17]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.12,1.9,.12),blk);pl.position.set(L/2+.18,1.95,z);g.add(pl);}const hd=new THREE.Mesh(new THREE.BoxGeometry(.3,.32,2.4),blk);hd.position.set(L/2+.08,2.86,0);g.add(hd);
@@ -138,5 +140,45 @@ function stop(name){const g=new THREE.Group();const st=S(0x9aa3ab,.3,.8),gl=m('s
   const tt=new THREE.Mesh(new THREE.BoxGeometry(.5,.7,.03),S(0xf4f4f0,.6));tt.position.set(3.4,2.0,.92);g.add(tt);
   const led=ct('stopled',512,128,(x,w,h)=>{x.fillStyle='#060606';x.fillRect(0,0,w,h);x.fillStyle='#ff9a1a';x.font='bold 34px monospace';x.fillText('3G  Oro uostas   2 min',12,50);x.fillText('2   Šv. Stotis   6 min',12,105);});
   const ld=new THREE.Mesh(new THREE.BoxGeometry(1.4,.36,.06),new THREE.MeshStandardMaterial({map:led,emissive:0xffffff,emissiveMap:led,emissiveIntensity:.7}));ld.position.set(1.2,2.35,-.6);g.add(ld);return g;}
-return {bus12,bendy,trolley12,trolley18,wires,stop};
+/* ---------- wheels: front = polished aluminium disc with the tyre bulging out, rear = deep "hollow" steel rim ---------- */
+const WG={};
+function tyreTex(){return ct('tyreT',512,128,(x,w,h)=>{x.fillStyle='#1b1b1c';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=16){x.fillStyle='#0c0c0d';x.fillRect(i,h*.35,8,h*.3);x.fillRect(i+8,h*.3,3,h*.4);}x.fillStyle='#101011';x.fillRect(0,h*.47,w,4);x.fillRect(0,h*.4,w,2);x.fillRect(0,h*.58,w,2);},true);}
+function sideDecal(){return ct('tyreSide',512,512,(x,w,h)=>{x.clearRect(0,0,w,h);x.translate(w/2,h/2);x.fillStyle='#c9c9c9';x.font='bold 34px Arial';x.textAlign='center';
+  const arc=(t,a0,r)=>{x.save();x.rotate(a0-t.length*.033);for(const c of t){x.save();x.translate(0,-r);x.fillText(c,0,0);x.restore();x.rotate(.066);}x.restore();};arc('URBAN MAX',-.9,205);const arcB=(t,r)=>{const st=.066;t.split('').forEach((c,i)=>{const ph=(i-(t.length-1)/2)*st;x.save();x.rotate(-ph);x.translate(0,r);x.fillText(c,0,0);x.restore();});};arcB('GOODYEAR',190);x.font='18px Arial';arc('275/70 R22.5',1.5,212);x.setTransform(1,0,0,1,0,0);});}
+function tyreGeo(){if(WG.tyre)return WG.tyre;const pts=[];const R=.52,r0=.3,hw=.15;const P=[[r0,-hw*.8],[r0+.04,-hw],[R-.07,-hw*1.02],[R-.02,-hw*.85],[R,-hw*.55],[R,hw*.55],[R-.02,hw*.85],[R-.07,hw*1.02],[r0+.04,hw],[r0,hw*.8]];for(const [r,y] of P)pts.push(new THREE.Vector2(r,y));
+  const g=new THREE.LatheGeometry(pts,48);g.rotateX(Math.PI/2);return WG.tyre=g;}
+function rimTex(front){return ct('rim'+front,512,512,(x,w,h)=>{const c=w/2;const g=x.createRadialGradient(c*.9,c*.8,10,c,c,c);if(front){g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#c9ced3');g.addColorStop(.75,'#f2f4f6');g.addColorStop(1,'#8f969d');}else{g.addColorStop(0,'#8d9398');g.addColorStop(1,'#4c5157');}
+  x.fillStyle=g;x.beginPath();x.arc(c,c,c,0,7);x.fill();if(front){for(let i=0;i<40;i++){x.strokeStyle='rgba(255,255,255,'+Math.random()*.25+')';x.beginPath();x.arc(c,c,c*(.3+Math.random()*.7),Math.random()*6,Math.random()*6+.5);x.stroke();}}
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.31;x.fillStyle=front?'#141414':'#1a1c1f';x.beginPath();x.ellipse(c+Math.cos(a)*c*.66,c+Math.sin(a)*c*.66,c*.1,c*.16,a,0,7);x.fill();}
+  x.strokeStyle=front?'#9aa0a6':'#5e636a';x.lineWidth=6;x.beginPath();x.arc(c,c,c*.4,0,7);x.stroke();});}
+function wheel(front,side){const g=new THREE.Group();const rub=m('rub',()=>new THREE.MeshStandardMaterial({map:tyreTex(),roughness:.92,metalness:0}));
+  const ty=new THREE.Mesh(tyreGeo(),rub);g.add(ty);const dec=new THREE.Mesh(WG.ring||(WG.ring=new THREE.RingGeometry(.31,.5,64)),m('dec',()=>new THREE.MeshStandardMaterial({map:sideDecal(),transparent:true,roughness:.9,depthWrite:false})));dec.position.z=.158;dec.scale.x=side;g.add(dec);
+  const alu=m('alu'+front,()=>new THREE.MeshStandardMaterial({map:rimTex(front),roughness:front?.12:.6,metalness:front?1:.15,envMapIntensity:front?1:.3}));
+  if(front){/* flush polished disc, slightly domed, nuts + hub cap proud of the tyre line */const disc=new THREE.Mesh(WG.disc||(WG.disc=new THREE.CircleGeometry(.3,48)),alu);disc.position.z=.1;g.add(disc);
+    const lip=new THREE.Mesh(WG.lip||(WG.lip=new THREE.TorusGeometry(.295,.018,8,48)),m('lipM',()=>new THREE.MeshStandardMaterial({color:0xeef1f3,roughness:.08,metalness:1})));lip.position.z=.105;g.add(lip);
+    const hub=new THREE.Mesh(WG.hub||(WG.hub=new THREE.CylinderGeometry(.075,.09,.12,20).rotateX(Math.PI/2)),m('hubM',()=>new THREE.MeshStandardMaterial({color:0xd8dde2,roughness:.15,metalness:1})));hub.position.z=.16;g.add(hub);
+    const cap=new THREE.Mesh(WG.cap||(WG.cap=new THREE.SphereGeometry(.05,12,8,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2)),m('hubM',()=>null));cap.position.z=.22;g.add(cap);
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const n=new THREE.Mesh(WG.nut||(WG.nut=new THREE.CylinderGeometry(.018,.018,.05,6).rotateX(Math.PI/2)),m('nutM',()=>new THREE.MeshStandardMaterial({color:0xb9bec3,roughness:.2,metalness:1})));n.position.set(Math.cos(a)*.125,Math.sin(a)*.125,.13);g.add(n);}}
+  else{/* deep dish: barrel, recessed disc, nuts at the bottom of the hollow, inner dual tyre */const bar=new THREE.Mesh(WG.bar||(WG.bar=new THREE.CylinderGeometry(.29,.29,.22,40,1,true).rotateX(Math.PI/2)),m('barM',()=>new THREE.MeshStandardMaterial({color:0x585e64,roughness:.45,metalness:.6,side:THREE.DoubleSide,envMapIntensity:.2})));bar.position.z=.02;bar.scale.z=1.1;g.add(bar);
+    const disc=new THREE.Mesh(WG.disc,alu);disc.position.z=-.1;g.add(disc);const lip=new THREE.Mesh(WG.lip||(WG.lip=new THREE.TorusGeometry(.295,.018,8,48)),m('lipR',()=>new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:.4,metalness:.7})));lip.position.z=.14;g.add(lip);
+    const hub=new THREE.Mesh(WG.hubR||(WG.hubR=new THREE.CylinderGeometry(.09,.1,.14,16).rotateX(Math.PI/2)),m('hubR',()=>new THREE.MeshStandardMaterial({color:0x3a3d42,roughness:.5,metalness:.6})));hub.position.z=-.03;g.add(hub);const hc=new THREE.Mesh(WG.hubC||(WG.hubC=new THREE.CylinderGeometry(.05,.065,.08,12).rotateX(Math.PI/2)),m('hubR',()=>null));hc.position.z=.06;g.add(hc);
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const n=new THREE.Mesh(WG.nut||(WG.nut=new THREE.CylinderGeometry(.018,.018,.05,6).rotateX(Math.PI/2)),m('nutR',()=>new THREE.MeshStandardMaterial({color:0x6a6f75,roughness:.4,metalness:.8})));n.position.set(Math.cos(a)*.13,Math.sin(a)*.13,-.075);g.add(n);}
+    const inner=new THREE.Mesh(tyreGeo(),rub);inner.position.z=-.31;g.add(inner);}
+  g.scale.z=side;return g;}
+function archTrim(g,ax,s){const wl=new THREE.Mesh(WG.well||(WG.well=new THREE.CylinderGeometry(.66,.66,.55,24,1,true,Math.PI/2,Math.PI).rotateX(Math.PI/2)),m('wellM',()=>new THREE.MeshStandardMaterial({color:0x0e0f10,roughness:.9,side:THREE.DoubleSide})));wl.position.set(ax,.52,s*(HW-.28));g.add(wl);const t=new THREE.Mesh(WG.arch||(WG.arch=new THREE.TorusGeometry(.66,.06,6,28,Math.PI)),m('archM',()=>new THREE.MeshStandardMaterial({color:0x141517,roughness:.7})));t.position.set(ax,.5,s*(HW+.01));g.add(t);}
+/* ---------- plug-sliding doors ---------- */
+function doorSet(g,d,liv){const set={d,p:0,leaves:[]};const frame=m('dframe',()=>new THREE.MeshStandardMaterial({color:0x22262b,roughness:.45,metalness:.4})),gl=m('dglass',()=>new THREE.MeshStandardMaterial({color:0x0c1014,roughness:.05,metalness:.3,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false})),rubber=m('drub',()=>new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.9}));
+  const yel=m('dyel',()=>new THREE.MeshStandardMaterial({color:0xf2c21b,roughness:.4,metalness:.3}));
+  for(const s of [-1,1]){const L=new THREE.Group();const W=.62,H=2.36;for(const [w,h,x,y] of [[W,.07,0,H/2-.035],[W,.12,0,-H/2+.06],[.06,H,-W/2+.03,0],[.06,H,W/2-.03,0],[W,.05,0,-.15]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.05),frame);b.position.set(x,y,0);L.add(b);}
+    const p1=new THREE.Mesh(new THREE.PlaneGeometry(W-.1,H*.55),gl);p1.position.set(0,H*.2,0);L.add(p1);const p2=new THREE.Mesh(new THREE.PlaneGeometry(W-.1,H*.36),gl);p2.position.set(0,-H*.33,0);L.add(p2);
+    const ed=new THREE.Mesh(new THREE.BoxGeometry(.04,H,.07),rubber);ed.position.set(-s*(W/2-.0),0,0);L.add(ed);const hb=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.0,8),yel);hb.position.set(s*.12,0,-.06);L.add(hb);
+    L.userData={s,W};L.position.set(d-s*W/2,.38+H/2,HW-.03);g.add(L);set.leaves.push(L);}
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,.16),frame);hd.position.set(d,2.8,HW-.02);g.add(hd);const led=new THREE.Mesh(new THREE.BoxGeometry(.1,.05,.02),m('dled',()=>new THREE.MeshStandardMaterial({color:0x40ff70,emissive:0x20ff60,emissiveIntensity:1})));led.position.set(d-.72,2.55,HW+.01);g.add(led);
+  const st=new THREE.Mesh(new THREE.BoxGeometry(1.3,.04,.25),m('dstep',()=>new THREE.MeshStandardMaterial({color:0x5b626a,roughness:.7})));st.position.set(d,.36,HW-.1);g.add(st);
+  return set;}
+function setDoor(set,p){set.p=p;const sm=t=>t*t*(3-2*t);const q1=sm(Math.min(1,p/.3)),q2=sm(Math.max(0,(p-.3)/.7));for(const L of set.leaves){const {s,W}=L.userData;L.position.x=set.d-s*W/2-s*.64*q2;L.position.z=HW-.03+.13*q1;}}
+
+/* door animation: open when the camera is near a door (or when forced), plug out then slide apart */
+function update(v,dt,camWorld,force){const lp=v.worldToLocal(camWorld.clone());v.traverse(o=>{if(!o.userData||!o.userData.doors)return;const sec=o;const loc=sec.worldToLocal(camWorld.clone());for(const ds of sec.userData.doors){const near=force||(Math.abs(loc.x-ds.d)<4.5&&Math.abs(loc.z)<7&&loc.y<4);const target=near?1:0;const sp=dt/1.6;const p=ds.p+Math.max(-sp,Math.min(sp,target-ds.p));if(p!==ds.p)setDoor(ds,p);}});}
+return {bus12,bendy,trolley12,trolley18,wires,stop,update};
 })();
