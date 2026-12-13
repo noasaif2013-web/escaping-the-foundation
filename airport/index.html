@@ -5,7 +5,7 @@
 #ui button.on{background:#d71f1a;border-color:#d71f1a}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
 <div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Los Liberty International Airport (DXB × JFK × FRA)</p>
 <button data-v="all" class="on">Whole airport</button><button data-v="ent">Entrance (T3 arches & sign)</button><button data-v="dep">Departures level (bottom)</button><button data-v="arr">Arrivals level (top)</button>
-<button data-v="t3">Terminal 3 (national airline)</button><button data-v="t4">Terminal 4 (national airline)</button><button data-v="t1">Terminals 1 & 2 (international)</button><button data-v="land">Roads, parking & metro</button><button data-v="ramp">Ramp up to arrivals</button><button data-v="park">Car park (open-air)</button><button data-v="garA">Multi-storey car park A</button><button data-v="garIn">Inside car park (level 3)</button><button data-v="garB">Oval car park B</button><button data-v="isl">Taxi & bus islands (arrivals)</button><button data-v="rail">Metro & train station</button>
+<button data-v="t3">Terminal 3 (national airline)</button><button data-v="t4">Terminal 4 (national airline)</button><button data-v="t1">Terminals 1 & 2 (international)</button><button data-v="land">Roads, parking & metro</button><button data-v="ramp">Ramp up to arrivals</button><button data-v="garA">Multi-storey car park A</button><button data-v="garIn">Inside car park (level 3)</button><button data-v="isl">Taxi & bus islands (arrivals)</button><button data-v="rail">Metro & train station</button>
 <button data-v="twr">450 m control tower</button><button data-v="cab">Tower top</button><button data-v="rwy">Runways</button><button data-v="gate">At a gate</button><button id="xray">Show underground (X-ray): off</button><button data-v="apm" data-x="1">Underground airport train</button>
 <button id="night">Night: off</button><button id="spin">Auto-rotate: off</button></div>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
@@ -30,26 +30,27 @@ document.getElementById('night').onclick=()=>setNight(!night);
 document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
 const clk=performance.now();(function f(){const t=window.__tFix!=null?window.__tFix:(performance.now()-clk)/1000;AP.userData.update(t);ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;window.__night=setNight;window.__xray=xray;
-window.WALK_SPEED=30;
+window.WALK_SPEED=30;window.WALK_FLOORS=AIRPORT.FLOORS;
 </script>
-<script>/* first-person walk mode: WASD + mouse, L or click to lock the mouse */
-(()=>{const W={on:false,yaw:0,pitch:0,k:{}},base=window.WALK_SPEED||4;const ui=document.getElementById('ui');
- const btn=document.createElement('button');btn.textContent='Walk mode (WASD) - off';btn.style.marginTop='10px';btn.style.background='#1f6b3a';(document.getElementById('list')||ui).appendChild(btn);
+<script>/* first-person walk mode at human scale: feet on the real floors (roads, decks, ramps, car park levels), L = lock mouse, F = fly */
+(()=>{const W={on:false,fly:false,yaw:0,pitch:0,k:{},vy:0},EYE=1.7;const ui=document.getElementById('ui');
+ const btn=document.createElement('button');btn.textContent='Walk mode (WASD) - off';btn.style.marginTop='10px';btn.style.background='#1f6b3a';ui.appendChild(btn);
  const help=document.createElement('div');help.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font:600 13px Arial;padding:8px 14px;border-radius:6px;display:none;z-index:5;text-align:center';
- help.innerHTML='WASD move · Mouse look · Shift run · Space up / C down · <b>L</b> or click = lock mouse · Esc = free mouse';document.body.appendChild(help);
+ document.body.appendChild(help);const setHelp=()=>{help.innerHTML=(W.fly?'<b>FLYING</b> · WASD move · Space up / C down · Shift fast · <b>F</b> = land and walk':'<b>WALKING</b> · WASD walk · Shift run · <b>F</b> = fly')+' · <b>L</b>/click = lock mouse · Esc = free mouse';};
  const ch=document.createElement('div');ch.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 3px #000;display:none;z-index:5';document.body.appendChild(ch);
- const cv=ren.domElement;
- function setWalk(on){W.on=on;btn.textContent='Walk mode (WASD) - '+(on?'on':'off');btn.style.background=on?'#d71f1a':'#1f6b3a';help.style.display=on?'block':'none';ch.style.display=on?'block':'none';ctl.enableRotate=!on;ctl.enablePan=!on;ctl.enableZoom=!on;ctl.autoRotate=false;
-  if(on){const d=new THREE.Vector3();cam.getWorldDirection(d);W.yaw=Math.atan2(-d.x,-d.z);W.pitch=Math.asin(Math.max(-1,Math.min(1,d.y)));cv.requestPointerLock&&cv.requestPointerLock();}else{document.exitPointerLock&&document.exitPointerLock();}}
- btn.onclick=()=>setWalk(!W.on);
- cv.addEventListener('click',()=>{if(W.on&&document.pointerLockElement!==cv)cv.requestPointerLock();});
- addEventListener('keydown',e=>{W.k[e.code]=true;if(e.code==='KeyL'){if(!W.on)setWalk(true);else cv.requestPointerLock();}if(W.on&&['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>{W.k[e.code]=false;});
+ const cv=ren.domElement,rc=new THREE.Raycaster(),DOWN=new THREE.Vector3(0,-1,0);const floors=()=>window.WALK_FLOORS||[];
+ const floorBelow=(x,y,z)=>{rc.set(new THREE.Vector3(x,y,z),DOWN);rc.far=y+50;const h=rc.intersectObjects(floors(),false);return h.length?h[0].point.y:0;};
+ function setWalk(on){W.on=on;btn.textContent='Walk mode (WASD) - '+(on?'on':'off');btn.style.background=on?'#d71f1a':'#1f6b3a';help.style.display=on?'block':'none';ch.style.display=on?'block':'none';ctl.enableRotate=!on;ctl.enablePan=!on;ctl.enableZoom=!on;ctl.autoRotate=false;cam.fov=on?72:50;cam.updateProjectionMatrix();
+  if(on){const d=new THREE.Vector3();cam.getWorldDirection(d);W.yaw=Math.atan2(-d.x,-d.z);W.pitch=0;W.fly=false;/* land on the floor under where you are looking */const t=ctl.target.clone();cam.position.set(t.x,floorBelow(t.x,t.y+2,t.z)+EYE,t.z);ctl.maxPolarAngle=Math.PI;ctl.enableDamping=false;ctl.target.set(cam.position.x-Math.sin(W.yaw),cam.position.y,cam.position.z-Math.cos(W.yaw));ctl.update();setHelp();cv.requestPointerLock&&cv.requestPointerLock();}else{ctl.maxPolarAngle=Math.PI*.495;ctl.enableDamping=true;document.exitPointerLock&&document.exitPointerLock();}}
+ btn.onclick=()=>setWalk(!W.on);cv.addEventListener('click',()=>{if(W.on&&document.pointerLockElement!==cv)cv.requestPointerLock();});
+ addEventListener('keydown',e=>{W.k[e.code]=true;if(e.code==='KeyL'){if(!W.on)setWalk(true);else cv.requestPointerLock();}if(W.on&&e.code==='KeyF'){W.fly=!W.fly;setHelp();}if(W.on&&['Space','KeyW','KeyA','KeyS','KeyD'].includes(e.code))e.preventDefault();});addEventListener('keyup',e=>{W.k[e.code]=false;});
  addEventListener('mousemove',e=>{if(!W.on||document.pointerLockElement!==cv)return;W.yaw-=e.movementX*.0022;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-e.movementY*.0022));});
- /* touch: drag to look, two-finger hold to move forward */
  let tl=null;cv.addEventListener('touchstart',e=>{if(!W.on)return;tl=[e.touches[0].clientX,e.touches[0].clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchmove',e=>{if(!W.on||!tl)return;const t=e.touches[0];W.yaw-=(t.clientX-tl[0])*.005;W.pitch=Math.max(-1.5,Math.min(1.5,W.pitch-(t.clientY-tl[1])*.005));tl=[t.clientX,t.clientY];W.k.TouchFwd=e.touches.length>1;},{passive:true});cv.addEventListener('touchend',e=>{W.k.TouchFwd=e.touches.length>1;if(!e.touches.length)tl=null;},{passive:true});
  let last=performance.now();(function f(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(W.on){const fw=new THREE.Vector3(-Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),-Math.cos(W.yaw)*Math.cos(W.pitch));const flat=new THREE.Vector3(-Math.sin(W.yaw),0,-Math.cos(W.yaw)),rt=new THREE.Vector3(Math.cos(W.yaw),0,-Math.sin(W.yaw));
-   const sp=base*(W.k.ShiftLeft||W.k.ShiftRight?4:1)*dt,mv=new THREE.Vector3();if(W.k.KeyW||W.k.ArrowUp||W.k.TouchFwd)mv.add(flat);if(W.k.KeyS||W.k.ArrowDown)mv.sub(flat);if(W.k.KeyD||W.k.ArrowRight)mv.add(rt);if(W.k.KeyA||W.k.ArrowLeft)mv.sub(rt);if(mv.lengthSq())mv.normalize().multiplyScalar(sp);
-   if(W.k.Space)mv.y+=sp;if(W.k.KeyC)mv.y-=sp;cam.position.add(mv);ctl.target.copy(cam.position).add(fw);}requestAnimationFrame(f);})(last);
+   const run=W.k.ShiftLeft||W.k.ShiftRight;const sp=(W.fly?(run?240:60):(run?9:4.5))*dt,mv=new THREE.Vector3();if(W.k.KeyW||W.k.ArrowUp||W.k.TouchFwd)mv.add(flat);if(W.k.KeyS||W.k.ArrowDown)mv.sub(flat);if(W.k.KeyD||W.k.ArrowRight)mv.add(rt);if(W.k.KeyA||W.k.ArrowLeft)mv.sub(rt);if(mv.lengthSq())mv.normalize().multiplyScalar(sp);
+   cam.position.add(mv);if(W.fly){if(W.k.Space)cam.position.y+=sp;if(W.k.KeyC)cam.position.y-=sp;}
+   else{/* feet follow the floor: step up ramps/curbs up to 1.2 m, fall down off edges */const feet=cam.position.y-EYE;const fy=floorBelow(cam.position.x,feet+1.2,cam.position.z);if(fy>=feet-.05){cam.position.y=fy+EYE;W.vy=0;}else{W.vy-=9.8*dt;const ny=feet+W.vy*dt;cam.position.y=Math.max(fy,ny)+EYE;if(ny<=fy)W.vy=0;}}
+   ctl.target.copy(cam.position).add(fw);}requestAnimationFrame(f);})(last);
  window.__walk=setWalk;})();
 </script>
 </body></html>
