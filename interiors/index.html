@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - Los Liberty Interiors</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif}
+#ui{position:fixed;left:12px;top:10px;bottom:10px;overflow-y:auto;color:#fff;z-index:2;width:230px}#ui h1{margin:0 0 2px;font:700 18px Arial;text-shadow:0 1px 3px #000}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 8px;font-size:12px;text-shadow:0 1px 3px #000}
+#ui button{display:block;width:100%;margin:3px 0;padding:6px 12px;text-align:left;background:rgba(20,22,28,.82);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 13px Arial;cursor:pointer}
+#ui button.on{background:#d71f1a;border-color:#d71f1a}#ui .sep{font-size:11px;color:#ccc;margin:8px 0 2px;text-transform:uppercase;letter-spacing:1px;text-shadow:0 1px 2px #000}
+#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
+<div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Los Liberty interiors</p><div id="list"></div></div>
+<div id="hint">Drag to look around · Scroll to zoom · Right-drag to move</div>
+<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="OrbitControls.js"></script><script src="interiors.js"></script>
+<script>
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.85;document.body.appendChild(ren.domElement);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x9cc8ea);
+{const es=new THREE.Scene();const c=document.createElement('canvas');c.width=16;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#8c8c8c');gr.addColorStop(.45,'#6a6e72');gr.addColorStop(.55,'#3a3a38');gr.addColorStop(1,'#1e1c1a');g.fillStyle=gr;g.fillRect(0,0,16,256);
+ es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.BackSide})));for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(14,5),new THREE.MeshBasicMaterial({color:0xbbbbbb,side:THREE.DoubleSide}));p.position.set(-30+i*12,40,0);p.rotation.x=Math.PI/2;es.add(p);}
+ sc.environment=new THREE.PMREMGenerator(ren).fromScene(es).texture;}
+const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,200);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.rotateSpeed=.6;
+let cur=null,key=null;const L=document.getElementById('list');
+INT.LIST.forEach(([k,n],i)=>{if(i===0){const d=document.createElement('div');d.className='sep';d.textContent='Shops';L.appendChild(d);}if(i===16){const d=document.createElement('div');d.className='sep';d.textContent='Buildings';L.appendChild(d);}
+  const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>show(k);L.appendChild(b);});
+function show(k){if(cur){sc.remove(cur);cur.traverse(o=>{if(o.geometry)o.geometry.dispose();});}key=k;cur=INT.R[k]();sc.add(cur);const c=cur.userData.cam;cam.position.set(...c.p);ctl.target.set(...c.t);ctl.update();
+  document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));}
+show(location.hash.slice(1)||'bodega');
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+(function f(){ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;
+</script></body></html>
