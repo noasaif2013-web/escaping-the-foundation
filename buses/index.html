@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Red Theft Cry 7 - Bus Models</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9cc8ea;font-family:Arial,sans-serif}
+#ui{position:fixed;left:14px;top:12px;color:#fff;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.6)}#ui h1{margin:0 0 3px;font:700 19px Arial}#ui h1 span{color:#d71f1a}#ui p{margin:0 0 8px;font-size:12px}
+#ui button{display:block;margin:4px 0;padding:7px 13px;min-width:250px;text-align:left;background:rgba(20,22,28,.82);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:6px;font:600 13px Arial;cursor:pointer;text-shadow:none}
+#ui button.on{background:#d71f1a;border-color:#d71f1a}.sep{font-size:11px;color:#eee;margin:8px 0 2px;letter-spacing:1px;text-transform:uppercase}#hint{position:fixed;right:16px;bottom:12px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}</style></head><body>
+<div id="ui"><h1>RED THEFT CRY <span>7</span></h1><p>Bus & trolleybus models</p>
+<button data-v="all" class="on">All four on the street</button>
+<div class="sep">Outside</div><button data-v="b12">12 m bus</button><button data-v="a18">18 m articulated bus</button><button data-v="t12">12 m trolleybus</button><button data-v="t18">18 m articulated trolleybus</button><button data-v="fr">Front close-up</button><button data-v="poles">Trolley poles & wires</button><button data-v="stop">Bus stop</button>
+<div class="sep">Inside</div><button data-v="i12">Inside 12 m bus</button><button data-v="ia">Inside articulated bus (joint)</button><button data-v="it">Inside trolleybus</button><button data-v="cab">Driver's cab</button>
+<button id="spin">Auto-rotate: off</button></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="buses.js"></script>
+<script>
+const ren=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.8;document.body.appendChild(ren.domElement);
+const sc=new THREE.Scene();
+const ctx=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;};
+{const sky=ctx(16,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#4f8bc9');g.addColorStop(.55,'#b7d4ea');g.addColorStop(1,'#e8eef2');x.fillStyle=g;x.fillRect(0,0,w,h);});sc.add(new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide,fog:false})));
+ const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.MeshBasicMaterial({map:sky,side:THREE.BackSide})));const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:0x6a6560}));gr.rotation.x=-Math.PI/2;gr.position.y=-2;es.add(gr);sc.environment=new THREE.PMREMGenerator(ren).fromScene(es).texture;}
+sc.fog=new THREE.Fog(0xc9dbe8,120,500);sc.add(new THREE.HemisphereLight(0xdfefff,0x8a7a66,.45));const sun=new THREE.DirectionalLight(0xfff0d8,1.5);sun.position.set(60,90,70);sc.add(sun);
+/* cobbled street, sidewalks, old town facades */
+const cob=ctx(256,256,(x,w,h)=>{x.fillStyle='#5f5c57';x.fillRect(0,0,w,h);for(let j=0;j<16;j++)for(let i=0;i<16;i++){{const v=85+Math.random()*50|0;x.fillStyle=`rgb(${v},${v-3},${v-8})`;}x.beginPath();x.ellipse(i*16+8+(j%2)*8,j*16+8,7,6,Math.random(),0,7);x.fill();}});cob.repeat.set(60,4);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(240,13),new THREE.MeshStandardMaterial({map:cob,roughness:.9}));road.rotation.x=-Math.PI/2;sc.add(road);
+const swt=ctx(128,128,(x,w,h)=>{x.fillStyle='#b4aca0';x.fillRect(0,0,w,h);x.strokeStyle='rgba(0,0,0,.15)';for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,h);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(w,i*32);x.stroke();}});swt.repeat.set(80,2);
+for(const s of [-1,1]){const sw=new THREE.Mesh(new THREE.BoxGeometry(240,.15,5.5),new THREE.MeshStandardMaterial({map:swt,roughness:.95}));sw.position.set(0,.075,s*9.25);sc.add(sw);}
+const lane=new THREE.MeshStandardMaterial({color:0xf2f2f0,roughness:.8});for(let x=-115;x<115;x+=6){const l=new THREE.Mesh(new THREE.PlaneGeometry(3,.15),lane);l.rotation.x=-Math.PI/2;l.position.set(x,.01,0);sc.add(l);}
+const pas=['#e8c870','#e9a8a0','#f1e6cf','#b9d4b0','#e7c3a0','#d8dfe8','#f0d9a8','#c9b6d6'];
+for(const s of [-1,1])for(let x=-115;x<115;){const w=10+Math.random()*8,h=11+Math.random()*7,c=pas[Math.floor(Math.random()*pas.length)];
+  const ft=ctx(256,256,(g,W,H)=>{g.fillStyle=c;g.fillRect(0,0,W,H);for(let j=0;j<3;j++)for(let i=0;i<3;i++){g.fillStyle='rgba(255,255,255,.7)';g.fillRect(i*85+20,j*85+18,46,62);g.fillStyle=Math.random()<.25?'#f0c070':'#2b3440';g.fillRect(i*85+24,j*85+22,38,54);g.fillStyle='rgba(255,255,255,.8)';g.fillRect(i*85+41,j*85+22,4,54);}});ft.repeat.set(w/6,h/4.5);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w-.2,h,12),new THREE.MeshStandardMaterial({map:ft,roughness:.85}));b.position.set(x+w/2,h/2,s*18);sc.add(b);const r=new THREE.Mesh(new THREE.CylinderGeometry(0,8.5,4,4,1),new THREE.MeshStandardMaterial({color:0xa8452c,roughness:.85}));r.rotation.y=Math.PI/4;r.scale.set(w/12,1,1);r.position.set(x+w/2,h+2,s*18);sc.add(r);x+=w;}
+/* vehicles */
+const WY=5.9,LZ=3.2;sc.add(BUS.wires(-115,115,LZ,WY,[-7.5,7.5]));sc.add(BUS.wires(-115,115,-LZ,WY,[-7.5,7.5]));
+const V={};const place=(k,o,x)=>{o.position.set(x,0,LZ);sc.add(o);V[k]=o;};
+place('b12',BUS.bus12(),48);place('a18',BUS.bendy(),22);place('t12',BUS.trolley12(WY),-8);place('t18',BUS.trolley18(WY),-34);
+const st=BUS.stop('Katedros a.');st.position.set(48,.15,9.2);st.rotation.y=Math.PI;sc.add(st);
+/* cameras */
+const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.05,2000);const ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=.6;ctl.maxPolarAngle=Math.PI*.495;
+const VW={all:{p:[72,13,-9],t:[10,2,3]},b12:{p:[58,3.2,10.6],t:[46,1.6,3]},a18:{p:[34,3.4,10.8],t:[15,1.6,3]},t12:{p:[5,4.2,10.8],t:[-9,2.6,3]},t18:{p:[-20,4.5,10.8],t:[-38,2.6,3]},fr:{p:[59,2.3,6.5],t:[54,1.6,3.2]},poles:{p:[2,8,10],t:[-12,5,3.2]},stop:{p:[56.5,2.3,7.6],t:[48,1.5,9.4]},
+ i12:{p:[52.6,1.95,3.4],t:[42,1.5,3.2]},ia:{p:[22,1.95,3.4],t:[12,1.4,3.2]},it:{p:[-4.4,1.95,3.4],t:[-16,1.5,3.2]},cab:{p:[52.3,2.15,2.58],t:[56,.95,2.75]}};
+function show(k){const v=VW[k];cam.position.set(...v.p);ctl.target.set(...v.t);ctl.update();document.querySelectorAll('#ui button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+document.querySelectorAll('#ui button[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));show('all');
+document.getElementById('spin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.target.textContent='Auto-rotate: '+(ctl.autoRotate?'on':'off');};
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+(function f(){ctl.update();ren.render(sc,cam);requestAnimationFrame(f);})();window.__show=show;
+</script></body></html>
