@@ -93,30 +93,6 @@ W.beretta=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),s=M.blued(),st=M.steel()
   trigGuard(E,B,-.015,.034,s,.018);mark(g,[{t:'PIETRO BERETTA GARDONE V.T.',w:700},{t:'MOD. 92FS - CAL. 9 PARA',w:600}],.01,.06,.013,.12,.016);
   for(const z of [-.017,.017]){const md=new THREE.Mesh(new THREE.CircleGeometry(.007,20),M.brass());md.position.set(-.08,-.02,z+Math.sign(z)*.0025);if(z<0)md.rotation.y=Math.PI;g.add(md);}return g;};
 /* ---------- ★★★ : SMGs ---------- */
-W.p90=()=>{const g=new THREE.Group(),{B,C,E,S,ES}=kit(g),p=new THREE.MeshStandardMaterial({color:0x050607,roughness:.5,metalness:.15}),d=M.dark(),br=M.brass();
-  // moulded one-piece body: rounded outline + deep rounded sides
-  ES([[-.25,-.062],[-.25,.045],[-.235,.056],[.1,.056],[.16,.05],[.215,.03],[.24,.012],[.242,-.01],[.225,-.022],[.2,-.03],[.19,-.06],[.198,-.095],[.188,-.104],[.165,-.1],[.14,-.104],[.035,-.104],
-     [.012,-.118],[-.02,-.122],[-.07,-.121],[-.11,-.104],[-.15,-.078],[-.2,-.07],[-.245,-.068]],.046,p,0,0,0,
-    [Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2;return[-.056+.044*Math.cos(a)+.006*Math.sin(a),-.071+.026*Math.sin(a)];}),
-     [[.038,-.05],[.128,-.05],[.138,-.066],[.13,-.091],[.046,-.091],[.03,-.072]]],.016,.022);
-  ES([[-.252,-.06],[-.238,-.06],[-.238,.04],[-.252,.04]],.048,M.rubber(),0,0,0,null,.006,.006);                                  // butt pad
-  // translucent magazine on top, rounds lying across it
-  ES([[-.13,.054],[.14,.054],[.145,.084],[-.125,.086]],.038,new THREE.MeshStandardMaterial({color:new THREE.Color('#4a2e14').convertSRGBToLinear(),roughness:.12,metalness:.1,transparent:true,opacity:.7}),0,0,0,null,.01,.008);
-  for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.0028,.0028,.044,8),br);c.rotation.x=Math.PI/2;c.scale.y=.75;c.position.set(-.115+i*.0098,.07+(i%2)*.006,0);g.add(c);}
-  
-  // rail bridge with side cut-outs
-  ES([[.0,.084],[.16,.084],[.165,.14],[.005,.14],[-.02,.11]],.024,p,0,0,0,[[[.025,.096],[.06,.096],[.06,.128],[.028,.125]],[[.07,.096],[.105,.096],[.105,.128],[.07,.128]],[[.115,.096],[.148,.096],[.15,.128],[.115,.128]]],.008,.01);
-  B(.175,.012,.026,d,.082,.146,0);for(let i=0;i<16;i++)B(.005,.006,.027,d,.0+i*.011,.155,0);
-  ES([[-.02,.11],[.005,.14],[-.003,.142],[-.04,.088],[-.028,.084]],.018,p,0,0,0,null,.007,.006);                                    // rear strut
-  B(.02,.05,.03,p,.15,.065,0);                                                                                                    // front post into the body
-  // barrel + slotted flash hider, charging handles, selector, trigger, sling loop
-  C(.009,.009,.04,M.metal(),.255,.0,0,16);C(.012,.012,.04,d,.29,.0,0,16);for(let i=0;i<4;i++)B(.022,.003,.026,d,.29,.0,0).rotation.x=i*Math.PI/4;
-  for(const z of [-1,1]){B(.022,.01,.006,d,.165,.038,z*.024);}
-  const sel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.047,18),d);sel.rotation.x=Math.PI/2;sel.position.set(.06,-.1,0);g.add(sel);
-  B(.006,.026,.01,d,.085,-.068,0,.25);
-  const lp=new THREE.Mesh(new THREE.TorusGeometry(.009,.0025,6,14),M.steel());lp.position.set(-.235,-.05,.024);g.add(lp);
-  mark(g,[{t:'FN HERSTAL   P90',w:800},{t:'Cal. 5.7x28   MADE IN BELGIUM',w:500}],-.17,.0,.0235,.11,.02);mark(g,[{t:'5.7x28   50',w:600}],.0,.07,.019,.07,.008);
-  return g;};
 W.mp5=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=M.dark(),st=M.steel();
   C(.022,.022,.34,m,.04,.06,0,18);B(.3,.03,.036,m,.02,.033,0);                                    // receiver
   C(.03,.028,.14,p,.26,.05,0,14);for(let i=0;i<6;i++)C(.0305,.0305,.006,d,.2+i*.022,.05,0,14);       // handguard
@@ -229,7 +205,7 @@ W.thompson=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),m=M.blued(),w=M.wood(),
   mark(g,[{t:'AUTO-ORDNANCE CORPORATION   NEW YORK, N.Y., U.S.A.',w:600}],.0,.011,.023,.2,.008);mark(g,[{t:'FIRE',w:700},{t:'SAFE',w:700}],-.06,.045,.023,.02,.015,{one:1});
   mark(g,[{t:'L  50',w:800,a:'center'}],.05,-.09,.024,.05,.02);return g;};
 window.WEAPONS=W;
-window.WEAPON_INFO={glock:['Glock 17','★ ★★ Patrol cops'],beretta:['M9 pistol','★ ★★ Patrol cops'],p90:['FN P90','★★★ Armed police'],mp5:['HK MP5','★★★ Armed police'],colt9:['Colt 9mm SMG','★★★ Armed police'],
+window.WEAPON_INFO={glock:['Glock 17','★ ★★ Patrol cops'],beretta:['M9 pistol','★ ★★ Patrol cops'],mp5:['HK MP5','★★★ Armed police'],colt9:['Colt 9mm SMG','★★★ Armed police'],
   m4a1:['M4A1','★★★★ SWAT'],m249:['M249 Para LMG','★★★★ SWAT'],m4carbine:['M4 carbine + M203','★★★★ SWAT'],m32:['M32 grenade launcher','★★★★ SWAT'],
   m4mil:['M4A1 SOPMOD (laser, ACOG)','★★★★★ Military'],rpg:['RPG-7','★★★★★ Military'],m2:['M2 Browning HMG','★★★★★ Military'],shield:['Riot shield','★★★–★★★★★'],flash:['M84 flashbang','★★★–★★★★★'],frag:['M67 frag grenade','★★★–★★★★★'],thompson:['Thompson M1928 (drum)','Who uses it? You decide']};
 })();

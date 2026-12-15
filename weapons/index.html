@@ -25,7 +25,7 @@ const sc=new THREE.Scene();sc.background=new THREE.Color(0x15171b);
 const cam=new THREE.PerspectiveCamera(32,1,.01,200);const oc=new THREE.OrbitControls(cam,cv);oc.enableDamping=true;
 sc.add(new THREE.HemisphereLight(0xdfe6ff,0x302820,.75));const k=new THREE.DirectionalLight(0xfff1dc,1.6);k.position.set(3,5,4);sc.add(k);const rim=new THREE.DirectionalLight(0x9ab8ff,.9);rim.position.set(-4,2,-3);sc.add(rim);
 const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x111215,roughness:.95}));fl.rotation.x=-Math.PI/2;fl.position.y=-3.5;sc.add(fl);
-const ROWS=[['★ ★★  PATROL COPS',['glock','beretta']],['★★★  ARMED POLICE',['p90','mp5','colt9']],['★★★★  SWAT',['m4a1','m4carbine','m249','m32']],['★★★★★  MILITARY',['m4mil','rpg','m2']],['★★★ – ★★★★★  THROWN / GEAR',['flash','frag','shield','thompson']]];
+const ROWS=[['★ ★★  PATROL COPS',['glock','beretta']],['★★★  ARMED POLICE',['mp5','colt9']],['★★★★  SWAT',['m4a1','m4carbine','m249','m32']],['★★★★★  MILITARY',['m4mil','rpg','m2']],['★★★ – ★★★★★  THROWN / GEAR',['flash','frag','shield','thompson']]];
 const items={},lineup=new THREE.Group();sc.add(lineup);const tags=[];
 ROWS.forEach(([name,ks],ri)=>{ks.forEach((key,i)=>{const g=WEAPONS[key]();const big=key==='m2'||key==='rpg'||key==='shield';const sz=key==='flash'||key==='frag'?3:1;g.scale.setScalar(big?.7:sz);
   g.position.set(-.9+i*.95,1.75-ri*.62,0);if(key==='m2')g.position.y+=.1;if(key==='shield'){g.rotation.y=-1.1;g.scale.setScalar(.4);}lineup.add(g);items[key]=g;
@@ -52,7 +52,7 @@ function armTo(par,hx,hy,hz,ex,ey,ez){const a=new THREE.Group();par.add(a);const
 // ---------- first-person hands that actually hold the gun ----------
 const GRIP={ // firing hand: grip centre x,y, tilt, radius | support: centre, tilt (0=vertical grip, 'h'=under a horizontal handguard), radius
   glock:{g:[-.071,-.012,.21,.02],s:'pistol'},beretta:{g:[-.082,-.02,.18,.021],s:'pistol'},
-  p90:{g:[.022,-.08,.1,.017],s:[.172,-.065,.15,.016]},mp5:{g:[-.074,-.03,.28,.019],s:[.26,.05,'h',.03]},colt9:{g:[-.076,-.058,.3,.019],s:[.2,.045,'h',.025]},
+  mp5:{g:[-.074,-.03,.28,.019],s:[.26,.05,'h',.03]},colt9:{g:[-.076,-.058,.3,.019],s:[.2,.045,'h',.025]},
   m4a1:{g:[-.08,-.062,.3,.019],s:[.2,-.03,0,.014]},m4carbine:{g:[-.08,-.062,.3,.019],s:[.16,-.012,'h',.024]},m4mil:{g:[-.08,-.062,.3,.019],s:[.2,-.03,0,.014]},
   m249:{g:[-.125,-.05,.3,.02],s:[.27,.015,'h',.032]},m32:{g:[-.073,-.01,.25,.019],s:[.25,0,0,.016]},thompson:{g:[-.057,-.06,.15,.02],s:[.155,-.065,-.12,.021]},
   rpg:{g:[-.048,-.07,.2,.02],s:[.175,-.065,.15,.02]},m2:{g:[-.25,0,0,.012],s:[-.25,0,0,.012],m2:1},flash:{g:[0,0,0,.024],s:null},frag:{g:[0,0,0,.034],s:null}};
