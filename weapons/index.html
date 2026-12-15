@@ -18,7 +18,7 @@ button.on{background:#c23a24;color:#fff;border-color:#c23a24}
 <canvas id="c"></canvas>
 <div id="ui"><h1>ARMOURY</h1><button id="all" class="on">All weapons by wanted level</button><div class="t">Close-up (drag to spin)</div><div id="list"></div><div class="t">First person</div><div id="fpl"></div></div>
 <div id="lbl"></div>
-<script src="../three.min.js"></script><script src="../OrbitControls.js"></script><script src="weapons.js"></script>
+<script src="../three.min.js"></script><script src="../OrbitControls.js"></script><script src="../BufferGeometryUtils.js"></script><script src="weapons.js"></script>
 <script>
 const cv=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;R.setPixelRatio(Math.min(2,devicePixelRatio));
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x15171b);
