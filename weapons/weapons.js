@@ -62,6 +62,7 @@ function kit(g){
 function mark(g,lines,x,y,hz,w,h,opt){const t=markTex(lines,Object.assign({ar:h/w},opt||{}));const m=new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.5,metalness:.3,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false});
   for(const s of (opt&&opt.one)?[1]:[1,-1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.position.set(x,y,s*(hz+.0006));if(s<0){p.rotation.y=Math.PI;}g.add(p);}
 }
+function ring(g,x,y,r,t,m,z){const k=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,24),m);k.rotation.y=Math.PI/2;k.position.set(x,y,z||0);g.add(k);return k;}
 function serr(B,g,x0,n,step,y,h,z,m){for(let i=0;i<n;i++)B(.0022,h,z,m||M.dark(),x0+i*step,y,0);}
 // shared parts
 function rail(B,x0,x1,y,m,z){for(let x=x0;x<=x1;x+=.01)B(.005,.004,.021,m,x,y+.003,z||0);B(x1-x0+.01,.006,.022,m,(x0+x1)/2,y,z||0);}
@@ -75,7 +76,7 @@ const W={};
 W.glock=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),p=M.poly(),s=M.blued(),d=M.dark();
   E([[-.095,0],[.093,0],[.095,.027],[.09,.031],[-.09,.031],[-.096,.024]],.024,s,0,.04,0);        // slide
                                    // rear serrations
-  B(.045,.004,.012,d,.02,.072,0);B(.006,.006,.004,s,.086,.074,0);B(.012,.006,.018,s,-.084,.074,0);// port, sights
+  B(.045,.004,.012,d,.02,.072,0);B(.006,.007,.004,s,.086,.0745,0);for(const z of [-1,1])B(.012,.008,.006,s,-.084,.0745,z*.006);B(.012,.003,.018,s,-.084,.0715,0);// port, sights
   C(.0055,.0055,.004,d,.096,.052,0);
   E([[-.085,.04],[.088,.04],[.088,.028],[.02,.028],[-.03,.028],[-.05,.02],[-.085,.022]],.026,p,0,0,0);   // frame
   E([[-.085,.03],[-.04,.03],[-.062,-.07],[-.074,-.078],[-.103,-.074],[-.1,-.05]],.03,M.grip(),0,0,0,null,.004,.01);    // grip
@@ -86,7 +87,7 @@ W.glock=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),p=M.poly(),s=M.blued(),d=M
 W.beretta=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),s=M.blued(),st=M.steel(),d=M.dark(),w=M.wood();
   E([[-.105,0],[.1,0],[.1,.016],[.03,.016],[.02,.03],[-.1,.03],[-.108,.022]],.026,s,0,.045,0);    // open slide
   C(.0075,.0075,.08,st,.065,.068,0);B(.04,.002,.027,d,.06,.06,0);
-  B(.006,.006,.004,s,.095,.079,0);B(.012,.007,.016,s,-.096,.08,0);B(.01,.018,.01,s,-.11,.072,0,-.4);
+  B(.006,.008,.004,s,.095,.08,0);for(const z of [-1,1])B(.012,.009,.006,s,-.096,.08,z*.006);B(.01,.018,.01,s,-.11,.072,0,-.4);
   E([[-.1,.046],[.09,.046],[.09,.033],[-.1,.033]],.024,s,0,0,0);
   E([[-.095,.036],[-.045,.036],[-.065,-.075],[-.08,-.084],[-.112,-.08],[-.108,-.05]],.028,s,0,0,0,null,.004);
   for(const z of [-.016,.016])E([[-.09,.03],[-.052,.03],[-.068,-.068],[-.105,-.07]],.004,M.check(),0,0,z,null,.0015,.008);
@@ -97,8 +98,8 @@ W.mp5=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=M
   C(.022,.022,.34,m,.04,.06,0,18);B(.3,.03,.036,m,.02,.033,0);                                    // receiver
   C(.03,.028,.14,p,.26,.05,0,14);for(let i=0;i<6;i++)C(.0305,.0305,.006,d,.2+i*.022,.05,0,14);       // handguard
   C(.01,.01,.13,m,.21,.093,0,10);C(.011,.011,.06,m,.37,.06,0,10);                                   // cocking tube, barrel
-  const hood=new THREE.Mesh(new THREE.TorusGeometry(.013,.004,6,14),m);hood.rotation.y=Math.PI/2;hood.position.set(.33,.1,0);g.add(hood);B(.02,.02,.008,m,.33,.087,0);
-  C(.016,.016,.012,m,-.11,.098,0,12);B(.03,.018,.02,m,-.11,.087,0);                                  // drum rear sight
+  const hood=new THREE.Mesh(new THREE.TorusGeometry(.013,.004,6,14),m);hood.rotation.y=Math.PI/2;hood.position.set(.33,.1,0);g.add(hood);B(.012,.016,.004,m,.33,.085,0);B(.004,.012,.004,m,.33,.094,0);
+  ring(g,-.11,.1,.0065,.003,m);B(.012,.012,.012,m,-.11,.088,0);                                  // drum rear sight
   E([[.04,.02],[.075,.02],[.11,-.07],[.135,-.15],[.105,-.16],[.075,-.08],[.042,-.01]],.022,p,0,0,0,null,.003);  // curved mag
   pistolGrip(E,-.06,.018,M.grip(),.28);trigGuard(E,B,-.015,.018,p,.024);
   for(const z of [-.012,.012])C(.0045,.0045,.18,st,-.2,.055,z,8);B(.02,.07,.045,p,-.295,.04,0);B(.012,.075,.05,M.rubber(),-.307,.038,0);   // retractable stock
@@ -107,8 +108,8 @@ W.mp5=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=M
   for(let i=0;i<9;i++)B(.0025,.06,.0225,M.dark(),-.095-i*.006,-.02,0,.28);return g;};
 W.colt9=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),m=M.metal(),p=M.poly(),d=M.dark();
   E([[-.12,.0],[.11,.0],[.11,.055],[-.12,.055]],.046,m,0,.02,0);                                      // upper
-  E([[-.1,.075],[.07,.075],[.07,.11],[.055,.11],[.05,.085],[-.08,.085],[-.085,.11],[-.1,.11]],.012,m,0,0,0,null,.002); // carry handle
-  B(.012,.02,.014,m,-.09,.115,0);
+  E([[-.1,.075],[.07,.075],[.07,.11],[.055,.11],[.05,.085],[-.08,.085],[-.085,.093],[-.1,.093]],.012,m,0,0,0,null,.002);ring(g,-.092,.1,.0055,.0025,m); // carry handle
+
   C(.024,.022,.17,p,.2,.045,0,14);for(let i=0;i<7;i++)B(.15,.004,.003,d,.2,.045+Math.sin(i)*.0,(i-3)*.007).position.y=.069;
   C(.008,.008,.12,m,.33,.045,0,10);E([[.29,.05],[.315,.05],[.31,.1],[.3,.1]],.008,m,0,0,0);C(.012,.01,.04,d,.4,.045,0,8); // barrel, front sight, flash hider
   B(.2,.03,.04,m,-.01,.005,0);B(.028,.17,.022,m,.02,-.09,0);B(.03,.01,.026,d,.02,-.18,0);                         // lower + straight 9mm mag
@@ -139,7 +140,7 @@ function ar(o){const g=new THREE.Group(),{B,C,E,S}=kit(g),fd=o.fde,m=fd?M.fdeM()
     tube(.019,.017,.13,M.dark(),-.02,.115);tube(.025,.025,.03,M.rubber(),-.095,.115);tube(.024,.02,.035,M.dark(),.06,.115);
     lens(.017,.077,.115);lens(.016,-.075,.115);B(.05,.03,.026,M.dark(),-.02,.088,0);C(.003,.003,.07,M.red(),-.02,.137,0,6);
     const ch=new THREE.Mesh(new THREE.ConeGeometry(.0028,.006,3),M.red());ch.position.set(.0,.112,0);g.add(ch);}
-  if(o.irons&&!o.holo&&!o.acog){B(.03,.035,.02,m,-.1,.095,0);}
+  if(o.irons&&!o.holo&&!o.acog){B(.03,.016,.022,m,-.1,.086,0);for(const z of [-1,1])B(.02,.02,.004,m,-.1,.1,z*.009);ring(g,-.1,.108,.0055,.0025,m);}
   if(o.peq){B(.07,.035,.03,fd?M.fde():M.poly(),.25,.045,.05);C(.006,.006,.01,M.dark(),.29,.052,.05,8);const beam=C(.0015,.0015,6,M.green(),.29+3,.052,.05,6);beam.userData.nob=1;if(o.light){C(.013,.013,.07,M.dark(),.27,.02,-.05,12);}}
   if(o.grip){B(.025,.07,.025,p,.2,-.02,0);}
   if(o.m203){C(.024,.024,.3,M.metal(),.2,-.012,0,16);B(.26,.012,.04,M.metal(),.2,.008,0);B(.03,.05,.02,M.poly(),.08,-.045,0);trigGuard(E,B,.06,-.032,M.metal(),.02);E([[.21,.075],[.23,.075],[.25,.12],[.235,.12]],.006,M.metal(),0,0,.03);}
@@ -156,7 +157,7 @@ W.m249=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=
   E([[-.2,0],[.17,0],[.17,.08],[.12,.095],[-.17,.095],[-.2,.08]],.07,m,0,.0,0,null,.004);           // receiver
   B(.25,.012,.074,m,-.03,.1,0);rail(B,-.14,.08,.106,m);                                                 // feed cover + rail
   C(.016,.016,.36,m,.36,.055,0,12);C(.022,.022,.08,d,.24,.055,0,12);E([[.2,.08],[.4,.075],[.4,.088],[.2,.1]],.03,m,0,0,0);  // barrel, heat shield
-  C(.018,.014,.05,d,.56,.055,0,10);E([[.47,.06],[.49,.06],[.485,.11],[.475,.11]],.01,m,0,0,0);
+  C(.018,.014,.05,d,.56,.055,0,10);E([[.47,.06],[.49,.06],[.485,.118],[.475,.118]],.008,m,0,0,0);B(.02,.008,.02,m,-.1,.112,0);ring(g,-.1,.122,.0055,.0025,m);
   E([[.12,.095],[.14,.15],[.24,.15],[.26,.095],[.24,.095],[.225,.135],[.155,.135],[.14,.095]],.012,p,0,0,0);  // carry handle
   for(const z of [-.012,.012]){const l=C(.006,.006,.26,st,.36,.025,z,8);}B(.03,.02,.04,m,.24,.03,0);            // folded bipod
   B(.16,.03,.06,p,.27,.015,0);                                                                                   // handguard
@@ -167,21 +168,23 @@ W.m249=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=
   mark(g,[{t:'M249  SAW',w:800},{t:'5.56MM   FN MFG INC',w:600}],.03,.04,.036,.12,.026);mark(g,[{t:'U.S. 200 RDS 5.56MM LINKED',w:600,c:'rgba(230,225,200,.9)'}],.075,-.08,.038,.12,.012);return g;};
 W.m32=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),m=M.metal(),p=M.poly(),d=M.dark(),ol=M.olive();
   C(.065,.065,.15,m,.06,.03,0,6);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;C(.02,.02,.152,d,.06,.03+Math.cos(a)*.042,Math.sin(a)*.042,12);}
-  C(.026,.026,.3,ol,.29,.06,0,16);C(.028,.028,.02,d,.44,.06,0,16);rail(B,.17,.4,.09,m);B(.04,.035,.03,d,.2,.115,0);
+  C(.026,.026,.3,ol,.29,.06,0,16);C(.028,.028,.02,d,.44,.06,0,16);rail(B,.17,.4,.09,m);B(.04,.006,.03,d,.2,.097,0);for(const z of [-1,1])B(.03,.03,.004,d,.2,.113,z*.014);B(.03,.005,.03,d,.2,.13,0);{const w=new THREE.Mesh(new THREE.PlaneGeometry(.026,.026),M.glass());w.rotation.y=Math.PI/2;w.position.set(.2,.114,0);g.add(w);const dt=new THREE.Mesh(new THREE.SphereGeometry(.0018,8,6),M.red());dt.position.set(.2,.114,0);g.add(dt);}
   B(.08,.03,.04,m,-.05,.06,0);pistolGrip(E,-.06,.04,p,.25);trigGuard(E,B,-.02,.04,m,.022);B(.03,.08,.03,p,.25,.0,0);
   C(.014,.014,.15,m,-.17,.07,0,10);E([[-.3,.11],[-.18,.09],[-.18,.04],[-.3,0],[-.32,0],[-.32,.11]],.045,p,0,0,0);mark(g,[{t:'MILKOR M32A1   40MM',w:700}],-.05,.06,.021,.075,.012);return g;};
 /* ---------- ★★★★★ : military ---------- */
 W.rpg=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.blued(),w=M.wood(),ol=M.olive(),d=M.dark();
   C(.025,.025,.95,m,0,0,0,16);C(.04,.04,.24,w,.05,0,0,18);C(.045,.03,.18,m,-.55,0,0,16);                       // tube, heat guard, venturi
   E([[-.06,-.02],[-.02,-.02],[-.04,-.12],[-.075,-.12]],.03,w,0,0,0);E([[.16,-.02],[.2,-.02],[.18,-.11],[.15,-.11]],.03,w,0,0,0);
-  B(.08,.04,.03,d,-.02,.045,-.04);C(.012,.016,.04,M.rubber(),-.08,.05,-.04,10);
+  B(.05,.02,.02,d,-.02,.03,-.04);{for(const [r1,r2,l,x,mm] of [[.013,.013,.08,-.02,d],[.016,.016,.03,-.075,M.rubber()]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,l,24,1,true),mm.clone());t.material.side=THREE.DoubleSide;t.rotation.z=-Math.PI/2;t.position.set(x,.05,-.04);g.add(t);}
+   for(const x of [.02,-.06]){const l=new THREE.Mesh(new THREE.CircleGeometry(.012,24),new THREE.MeshStandardMaterial({color:0x9fd0ff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));l.rotation.y=Math.PI/2;l.position.set(x,.05,-.04);g.add(l);}
+   const rc=new THREE.Mesh(new THREE.ConeGeometry(.002,.005,3),M.red());rc.position.set(0,.049,-.04);g.add(rc);}
   const war=new THREE.Mesh(new THREE.LatheGeometry([[0,.42],[.012,.4],[.03,.33],[.045,.27],[.045,.22],[.03,.19],[.022,.08],[.022,0]].map(p=>new THREE.Vector2(p[0],p[1])),18),ol);war.rotation.z=-Math.PI/2;war.position.set(.47,0,0);g.add(war);
   for(let i=0;i<4;i++){const f=B(.06,.002,.05,ol,.51,0,0);f.rotation.x=i*Math.PI/4;}const tg=new THREE.Mesh(new THREE.CylinderGeometry(.0252,.0252,.12,24,1,true),new THREE.MeshStandardMaterial({map:markTex([{t:'РПГ-7В   № 7741',w:700}],{ar:.12}),transparent:true,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));tg.rotation.z=-Math.PI/2;tg.position.set(-.25,0,0);g.add(tg);return g;};
 W.m2=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),m=M.metal(),d=M.dark(),ol=M.olive(),st=M.steel();
   B(.42,.13,.12,m,0,.0,0);B(.05,.03,.1,m,.18,.08,0);C(.032,.032,.42,m,.42,.02,0,14);for(let i=0;i<10;i++)C(.033,.033,.01,d,.25+i*.035,.02,0,14);
   C(.019,.019,.55,m,.8,.02,0,12);C(.03,.025,.07,d,1.1,.02,0,12);
   for(const z of [-.04,.04]){B(.03,.09,.02,m,-.24,.0,z);B(.07,.02,.02,M.rubber(),-.28,.0,z);}B(.015,.02,.03,d,-.25,.0,0);
-  B(.06,.11,.03,m,.1,.12,0);                                                                                          // sight
+  for(const z of [-1,1])B(.02,.1,.004,m,.1,.12,z*.012);ring(g,.1,.175,.006,.0028,m);B(.004,.13,.004,m,.62,.12,0);
   B(.2,.13,.1,ol,.05,-.03,-.16);for(let i=0;i<8;i++)C(.006,.005,.07,M.brass(),.06,0,0,8).position.set(-.02+i*.02,.03,-.1);
   for(const a of [0,2.3,-2.3]){const p0=new THREE.Vector3(0,-.09,0),p1=new THREE.Vector3(Math.cos(a)*.5,-.62,Math.sin(a)*.42),l=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,p0.distanceTo(p1),8),st);l.position.copy(p0).add(p1).multiplyScalar(.5);l.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),p1.clone().sub(p0).normalize());g.add(l);}
   B(.08,.06,.08,m,0,-.08,0);mark(g,[{t:'BROWNING MACHINE GUN',w:700},{t:'CAL .50   M2 HB   U.S.',w:600}],-.02,.02,.061,.24,.05);mark(g,[{t:'CARTRIDGES CALIBER .50  M33 BALL',w:600,c:'rgba(240,220,90,.95)'}],.05,-.03,.051,.17,.04,{one:1});return g;};
@@ -200,9 +203,9 @@ W.frag=()=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeo
   const lb=new THREE.Mesh(new THREE.SphereGeometry(.0322,24,16,0,Math.PI*2,Math.PI*.38,Math.PI*.24),new THREE.MeshStandardMaterial({map:markTex([{t:'GRENADE HAND FRAG M67   COMP B',w:700,c:'rgba(240,220,80,.95)'}],{ar:.08}),transparent:true,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));lb.scale.y=1.12;g.add(lb);return g;};
 W.thompson=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),m=M.blued(),w=M.wood(),d=M.dark();
   E([[-.13,0],[.13,0],[.13,.06],[.08,.07],[-.11,.07],[-.13,.06]],.044,m,0,.0,0,null,.003);B(.03,.02,.02,m,.02,.08,0);C(.008,.008,.02,m,.02,.095,0,10);  // receiver, cocking knob
-  E([[-.12,.075],[-.09,.075],[-.095,.105],[-.11,.105]],.012,m,0,0,0);                                                     // rear sight
+  E([[-.12,.07],[-.09,.07],[-.093,.092],[-.115,.092]],.01,m,0,0,0);ring(g,-.104,.1,.0055,.0025,m);                                                     // rear sight
   C(.012,.012,.3,m,.28,.045,0,12);for(let i=0;i<14;i++)C(.019,.019,.004,m,.15+i*.012,.045,0,12);                         // finned barrel
-  C(.016,.016,.07,m,.46,.045,0,12);for(let i=0;i<3;i++)B(.004,.012,.02,d,.45+i*.014,.06,0);B(.004,.012,.004,m,.48,.067,0); // Cutts compensator
+  C(.016,.016,.07,m,.46,.045,0,12);for(let i=0;i<3;i++)B(.004,.012,.02,d,.45+i*.014,.06,0);B(.004,.04,.004,m,.48,.08,0); // Cutts compensator
   E([[.12,-.01],[.17,-.01],[.185,-.03],[.18,-.11],[.17,-.12],[.13,-.12],[.13,-.05]],.034,w,0,0,0,null,.006);             // front grip
   E([[-.07,-.005],[-.025,-.005],[-.04,-.11],[-.05,-.12],[-.085,-.118],[-.085,-.06]],.032,w,0,0,0,null,.006);            // rear grip
   trigGuard(E,B,-.005,-.002,m,.022);
