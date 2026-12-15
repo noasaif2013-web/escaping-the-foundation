@@ -252,7 +252,7 @@ const ROOMS=[[["cell", 1, 1, 3, 4, ""], ["cell", 1, 6, 3, 9, ""], ["cell", 1, 11
 
 let scene='splash',lvlIdx=0,L=null,dlg=null,toast=null,timeNow=0,overReason='',doneT=0,menuRects=[],titleRects=[],introT=0,cardT=0,cueI=0;
 
-function say(lines,onDone){dlg={lines,i:0,onDone,sel:0,rects:[]};speak(lines[0].who,lines[0].text);}
+function say(lines,onDone){TALK=null;dlg={lines,i:0,onDone,sel:0,rects:[]};speak(lines[0].who,lines[0].text);}
 function showToast(text,t){toast={text,t:t||3};const m=/^(Jack|Jim|Arthur|Speaker|SCP-049): (.*)$/.exec(text);if(m)speak(m[1],m[2]);}
 function complete(L,lines){if(L.flags.done)return;L.flags.done=true;const fin=()=>{scene='done';doneT=0;sfx('win');};lines?say(lines,fin):fin();}
 function gameOver(why){if(scene!=='play')return;hush();sfx('lose');scene='over';overReason=why;dlg=null;}
@@ -643,7 +643,7 @@ const LEVELS=[
  intro:[{who:'',text:'Night. You fly low over the water toward the mainland.'},{who:'Arthur',text:'The bridge... artillery, tanks, machine guns. They\'re waiting for us.'},{who:'Jim',text:'It\'s late. They\'re tired. Stay out of those searchlights and they might not even see us.'},{who:'',text:'W to fly forward, S to stop, A/D to turn. Space and Shift climb and descend. Follow the green arrow to Colter.'}]}
 ];
 
-function startLevel(i){CK=null;sfx('click');hush();lvlIdx=i;dlg=null;toast=null;const d=LEVELS[i];vehCam=false;L=d.mode==='heli'?newHeli():newTop(d);camPitch=0;if(i===0){L.p.ang=Math.PI/2;scene='intro';introT=6.5;cueI=1;}else{scene='card';cardT=0;sfx('card');}cv.focus();}
+function startLevel(i){CK=null;TALK=null;sfx('click');hush();lvlIdx=i;dlg=null;toast=null;const d=LEVELS[i];vehCam=false;L=d.mode==='heli'?newHeli():newTop(d);camPitch=0;if(i===0){L.p.ang=Math.PI/2;scene='intro';introT=6.5;cueI=1;}else{scene='card';cardT=0;sfx('card');}cv.focus();}
 function newGame(){startLevel(0);introT=6.5;cueI=1;}
 function startOpening(){scene='opening';openT=0;openCue=0;startMusic();}
 function endOpening(){stopMusic();scene='title';}
@@ -653,6 +653,11 @@ const CUES=[[1,()=>sfx('sting')],[6.5+6.6,()=>speak('Jack','what is going on out
 /* ---------- dialogue ---------- */
 function advance(){sfx('blip');dlg.i++;if(dlg.i<dlg.lines.length)speak(dlg.lines[dlg.i].who,dlg.lines[dlg.i].text);else hush();if(dlg.i>=dlg.lines.length){const cb=dlg.onDone;dlg=null;cb&&cb();}}
 function choose(){sfx('click');const ln=dlg.lines[dlg.i];const stop=ln.onChoose&&ln.onChoose(dlg.sel);if(stop){dlg=null;return;}advance();}
+let TALK=null;
+function talk(lines){TALK={lines,i:0,t0:performance.now()};speak(lines[0].who,lines[0].text);}
+function updSubs(){if(!TALK)return;const ln=TALK.lines[TALK.i],el=(performance.now()-TALK.t0)/1000,dur=ln.dur||clamp(1.8+String(ln.text).length*.055,2.6,9),talking=!!(window.speechSynthesis&&speechSynthesis.speaking);
+  if(el>dur&&(!talking||el>dur+3)){TALK.i++;if(TALK.i>=TALK.lines.length){TALK=null;return;}TALK.t0=performance.now();speak(TALK.lines[TALK.i].who,TALK.lines[TALK.i].text);}}
+function drawSubs(){if(!TALK)return;const ln=TALK.lines[TALK.i],g=ctx.createLinearGradient(0,H-170,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.4)');ctx.fillStyle=g;ctx.fillRect(0,H-170,W,170);subtitle(ln.who,ln.text,H-70);}
 function updDlg(){
   const ln=dlg.lines[dlg.i];if(dlg.ti!==dlg.i){dlg.ti=dlg.i;dlg.ts=performance.now();}
   if(!ln.choices){const el=(performance.now()-dlg.ts)/1000,dur=ln.dur||clamp(1.8+String(ln.text).length*.055,2.6,9),talking=!!(window.speechSynthesis&&speechSynthesis.speaking);
@@ -677,10 +682,11 @@ function update(dt){
     if(hit(' ')||hit('enter')||hit('escape')||mouse.clicked){if(introT<6.5){introT=6.5;cueI=1;}else{endIntro();return;}}
     while(cueI<CUES.length&&introT>=CUES[cueI][0]){CUES[cueI][1]();cueI++;if(scene!=='intro')return;}
     return;}
-  if(scene==='card'){cardT+=dt;if(cardT>3.2||(cardT>.5&&(hit(' ')||hit('enter')||mouse.clicked))){scene='play';const d=LEVELS[lvlIdx],it=lvlIdx===0?d.intro2:d.intro;if(it)say(it);}return;}
+  if(scene==='card'){cardT+=dt;if(cardT>3.2||(cardT>.5&&(hit(' ')||hit('enter')||mouse.clicked))){scene='play';const d=LEVELS[lvlIdx],it=lvlIdx===0?d.intro2:d.intro;if(it){if(it.some(l=>l.choices))say(it);else talk(it);}}return;}
   if(scene==='play'){
     if(hit('escape')){scene='title';return;}
     if(dlg){updDlg();return;}
+    updSubs();
     if(hit('r')){startLevel(lvlIdx);return;}
     if(toast){toast.t-=dt;if(toast.t<=0)toast=null;}
     if(L.mode==='top'){updTop(L,dt);if(scene==='play'&&!dlg&&L.obj!==L._lastObj){if(L._lastObj!==undefined&&!L.flags.done)ckSave('Checkpoint saved');L._lastObj=L.obj;}}else if(L.mode==='heli')updHeli(L,dt);else updDrive(L,dt);return;}
@@ -2600,7 +2606,7 @@ function draw(dt){
   if(!have3D){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);txt(R===false?'Your browser could not start 3D graphics (WebGL).':'Loading 3D...',W/2,H/2,'600 18px Inter,sans-serif','#fff','center');return;}
   if(L.mode==='top')topHud(L);else if(L.mode==='heli')heliHud(L);else driveHud(L);
   if(scene==='card')drawCard();
-  if(scene==='play'&&dlg)drawDlg();
+  if(scene==='play'&&dlg)drawDlg();else if(scene==='play')drawSubs();
   if(scene==='done')overlay('MISSION COMPLETE','Mission '+(lvlIdx+1)+': '+MNAMES[lvlIdx],lvlIdx<5?'Press Space for Mission '+(lvlIdx+2)+': '+MNAMES[lvlIdx+1]:'Press Space','#7dffa0');
   if(scene==='over')overlay('MISSION FAILED',overReason,CK&&CK.lvl===lvlIdx?'R: retry from checkpoint  ·  N: restart mission  ·  Esc: menu':'Press R to retry  ·  Esc for menu','#ff5a5a');
   if(scene==='complete'){ctx.fillStyle='rgba(4,5,8,.92)';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(0,(H-600)/2);drawDistressed(distressed('done',['CHAPTER 1 COMPLETE'],[90],'#d71f1a'),W/2,150,.7,1,0);
