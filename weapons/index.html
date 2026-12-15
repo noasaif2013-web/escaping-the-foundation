@@ -78,7 +78,7 @@ function fpHands(g,key){const G=GRIP[key];if(!G)return;
   const [gx,gy,ga,gr]=G.g,R=hand(1,gr,key!=='flash'&&key!=='frag'&&key!=='m2');R.position.set(gx,gy,0);R.rotation.z=-ga;g.add(R);g.updateMatrixWorld(true);
   const wr=R.localToWorld(R.userData.wrist.clone());g.worldToLocal(wr);forearm(g,wr,new THREE.Vector3(-1,-.75,.55));
   if(G.m2){R.position.z=.045;const L=hand(-1,gr,false);L.position.set(gx,gy,-.045);g.add(L);g.updateMatrixWorld(true);const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-1,-.6,-.55));return;}
-  if(G.s==='pistol'){const L=hand(-1,gr+.008,false);L.position.set(gx+.006,gy-.016,-.004);L.rotation.z=-ga;g.add(L);g.updateMatrixWorld(true);const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-.85,-.7,-.7));return;}
+  if(G.s==='pistol')return; // one-handed pistol grip
   if(!G.s)return;const [sx,sy,sa,sr]=G.s,L=hand(-1,sr,false);L.position.set(sx,sy,0);L.rotation.z=sa==='h'?Math.PI/2:-sa;g.add(L);g.updateMatrixWorld(true);
   const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-.45,-.8,-.75));}
 function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
