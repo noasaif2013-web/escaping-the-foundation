@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Red Theft Cry 7 — Armoury</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#0c0d10;color:#eee;font-family:Inter,Segoe UI,Arial,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#ui{position:fixed;left:12px;top:12px;width:200px;display:flex;flex-direction:column;gap:4px;background:rgba(10,11,14,.75);padding:10px;border-radius:8px;max-height:calc(100% - 24px);overflow:auto;z-index:2}
+#ui h1{font:700 18px Oswald,Arial;letter-spacing:1px;margin:0 0 4px}
+button{display:block;width:100%;margin:2px 0;background:#1b1d22;color:#ddd;border:1px solid #333;border-radius:6px;padding:6px 10px;font-size:12px;text-align:left;cursor:pointer}
+button.on{background:#c23a24;color:#fff;border-color:#c23a24}
+.t{font-size:11px;color:#999;margin-top:6px}
+#lbl{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);text-align:center;pointer-events:none}
+#lbl b{display:block;font:700 26px Oswald,Arial}#lbl span{color:#f0b040;font-size:14px}
+.tag{position:fixed;transform:translate(-50%,0);font:600 11px Inter,Arial;color:#ddd;text-align:center;pointer-events:none;white-space:nowrap;text-shadow:0 1px 3px #000}
+.tag i{display:block;color:#f0b040;font-style:normal;font-size:10px}
+.row{position:fixed;font:700 15px Oswald,Arial;color:#f0b040;pointer-events:none;text-shadow:0 1px 3px #000}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui"><h1>ARMOURY</h1><button id="all" class="on">All weapons by wanted level</button><div class="t">Close-up (drag to spin)</div><div id="list"></div><div class="t">First person</div><div id="fpl"></div></div>
+<div id="lbl"></div>
+<script src="../three.min.js"></script><script src="../OrbitControls.js"></script><script src="weapons.js"></script>
+<script>
+const cv=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;R.setPixelRatio(Math.min(2,devicePixelRatio));
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x15171b);
+const cam=new THREE.PerspectiveCamera(32,1,.01,200);const oc=new THREE.OrbitControls(cam,cv);oc.enableDamping=true;
+sc.add(new THREE.HemisphereLight(0xdfe6ff,0x302820,.75));const k=new THREE.DirectionalLight(0xfff1dc,1.6);k.position.set(3,5,4);sc.add(k);const rim=new THREE.DirectionalLight(0x9ab8ff,.9);rim.position.set(-4,2,-3);sc.add(rim);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x111215,roughness:.95}));fl.rotation.x=-Math.PI/2;fl.position.y=-3.5;sc.add(fl);
+const ROWS=[['★ ★★  PATROL COPS',['glock','beretta']],['★★★  ARMED POLICE',['p90','mp5','colt9']],['★★★★  SWAT',['m4a1','m4carbine','m249','m32']],['★★★★★  MILITARY',['m4mil','rpg','m2']],['★★★ – ★★★★★  THROWN / GEAR',['flash','frag','shield','thompson']]];
+const items={},lineup=new THREE.Group();sc.add(lineup);const tags=[];
+ROWS.forEach(([name,ks],ri)=>{ks.forEach((key,i)=>{const g=WEAPONS[key]();const big=key==='m2'||key==='rpg'||key==='shield';const sz=key==='flash'||key==='frag'?3:1;g.scale.setScalar(big?.7:sz);
+  g.position.set(-.9+i*.95,1.75-ri*.62,0);if(key==='m2')g.position.y+=.1;if(key==='shield'){g.rotation.y=-1.1;g.scale.setScalar(.4);}lineup.add(g);items[key]=g;
+  tags.push({o:g,el:Object.assign(document.createElement('div'),{className:'tag',innerHTML:WEAPON_INFO[key][0]})});});
+  tags.push({row:ri,el:Object.assign(document.createElement('div'),{className:'row',innerHTML:name})});});
+tags.forEach(t=>document.body.appendChild(t.el));
+// close-up stage + first-person rig
+const stage=new THREE.Group();sc.add(stage);let mode='all',cur=null;
+const fp=new THREE.Group();const fpCam=new THREE.PerspectiveCamera(60,1,.01,400);fpCam.add(fp);sc.add(fpCam);
+const street=new THREE.Group();sc.add(street);street.visible=false;
+{const g=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x3a3a38,roughness:1}));g.rotation.x=-Math.PI/2;street.add(g);
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(14,400),new THREE.MeshStandardMaterial({color:0x232325,roughness:.9}));road.rotation.x=-Math.PI/2;road.position.y=.01;street.add(road);
+ for(let i=0;i<40;i++){const d=new THREE.Mesh(new THREE.PlaneGeometry(.2,3),new THREE.MeshBasicMaterial({color:0xddd8b0}));d.rotation.x=-Math.PI/2;d.position.set(0,.02,-i*8);street.add(d);}
+ const r=(a,b)=>a+Math.random()*(b-a);for(let i=0;i<40;i++){const h=r(8,50),b=new THREE.Mesh(new THREE.BoxGeometry(r(10,18),h,r(10,18)),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(r(.05,.12),r(.05,.2),r(.25,.55)),roughness:.85}));b.position.set((i%2?1:-1)*r(16,26),h/2,-i*12+20);street.add(b);}
+ const car=new THREE.Mesh(new THREE.BoxGeometry(1.9,1.4,4.6),new THREE.MeshStandardMaterial({color:0x111a33,roughness:.35,metalness:.5}));car.position.set(2.5,.7,-14);street.add(car);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.92,.25,4.62),new THREE.MeshStandardMaterial({color:0xffffff}));stripe.position.set(2.5,.75,-14);street.add(stripe);
+ for(const [c,x] of [[0xff2020,2.1],[0x2040ff,2.9]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.5,.15,.3),new THREE.MeshBasicMaterial({color:c}));l.position.set(x,1.48,-14);street.add(l);}}
+// arms for first person (orange jumpsuit sleeve + hands)
+const skin=new THREE.MeshStandardMaterial({color:new THREE.Color('#c99a74').convertSRGBToLinear(),roughness:.55}),sleeve=new THREE.MeshStandardMaterial({color:new THREE.Color('#d86a1e').convertSRGBToLinear(),roughness:.9});
+function armTo(par,hx,hy,hz,ex,ey,ez){const a=new THREE.Group();par.add(a);const h=new THREE.Vector3(hx,hy,hz),e=new THREE.Vector3(ex,ey,ez);
+  const fa=new THREE.Mesh(new THREE.CylinderGeometry(.034,.05,h.distanceTo(e),14),sleeve);fa.position.copy(h).add(e).multiplyScalar(.5);fa.lookAt(h);fa.rotateX(Math.PI/2);a.add(fa);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),skin);hand.scale.set(1,.75,1.25);hand.position.copy(h);a.add(hand);return a;}
+function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+  lineup.visible=m==='all';stage.clear();fp.clear();street.visible=m==='fp';fl.visible=m==='one';sc.background=new THREE.Color(m==='fp'?0x8fb4d8:0x15171b);sc.fog=m==='fp'?new THREE.Fog(0x8fb4d8,40,220):null;
+  tags.forEach(t=>t.el.style.display=m==='all'?'block':'none');
+  const L=document.getElementById('lbl');
+  if(m==='all'){document.getElementById('all').classList.add('on');cam.position.set(.55,.5,6.2);oc.target.set(.55,.3,0);L.innerHTML='';}
+  if(m==='one'){const g=WEAPONS[key]();if(key==='flash'||key==='frag')g.scale.setScalar(4);if(key==='shield')g.scale.setScalar(.7);stage.add(g);g.updateMatrixWorld(true);const bb=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&!m.userData.nob){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});const c=bb.getCenter(new THREE.Vector3()),s=bb.getSize(new THREE.Vector3()).length();
+    oc.target.copy(c);cam.position.set(c.x+s*.25,c.y+s*.22,c.z+s*1.35);L.innerHTML='<b>'+WEAPON_INFO[key][0]+'</b><span>'+WEAPON_INFO[key][1]+'</span>';document.getElementById('b_'+key).classList.add('on');}
+  if(m==='fp'){const g=WEAPONS[key]();const pist=key==='glock'||key==='beretta';g.rotation.y=Math.PI/2+.04;g.rotation.x=-.02;fp.add(g);
+    if(key==='shield'){g.rotation.y=Math.PI/2;g.position.set(-.2,-.35,-.6);g.scale.setScalar(.9);}else if(key==='flash'||key==='frag'){g.position.set(.18,-.17,-.38);}
+    else{g.position.set(pist?.15:.17,pist?-.17:-.2,pist?-.55:-.62);if(key==='m2'){g.position.set(.05,-.45,-.85);}if(key==='rpg'){g.position.set(.2,-.12,-.75);}}
+    const gp=new THREE.Vector3(),fw=new THREE.Vector3();g.updateMatrixWorld(true);
+    armTo(fp,g.position.x-.005,g.position.y-.07,g.position.z+(pist?.04:.08),.3,-.5,.1);
+    if(!pist&&key!=='flash'&&key!=='frag'&&key!=='shield')armTo(fp,g.position.x-.015,g.position.y-.04,g.position.z-.2,-.2,-.5,0);
+    fpCam.position.set(-1.2,1.7,2);fpCam.lookAt(-.4,1.55,-30);L.innerHTML='<b>'+WEAPON_INFO[key][0]+'</b><span>'+WEAPON_INFO[key][1]+'  ·  first person</span>';document.getElementById('f_'+key).classList.add('on');}
+}
+const list=document.getElementById('list'),fpl=document.getElementById('fpl');
+for(const key of Object.keys(WEAPON_INFO)){const b=document.createElement('button');b.id='b_'+key;b.textContent=WEAPON_INFO[key][0];b.onclick=()=>setMode('one',key);list.appendChild(b);
+  const f=document.createElement('button');f.id='f_'+key;f.textContent=WEAPON_INFO[key][0];f.onclick=()=>setMode('fp',key);fpl.appendChild(f);}
+document.getElementById('all').onclick=()=>setMode('all');
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=fpCam.aspect=w/h;cam.updateProjectionMatrix();fpCam.updateProjectionMatrix();}addEventListener('resize',size);size();
+setMode('all');
+const v=new THREE.Vector3();let t=0;
+function loop(){t+=.016;oc.update();if(mode==='one')stage.rotation.y=Math.sin(t*.3)*.25;if(mode==='fp'){fp.position.y=Math.sin(t*1.6)*.004;fp.position.x=Math.cos(t*.8)*.003;}
+  R.render(sc,mode==='fp'?fpCam:cam);
+  if(mode==='all'){const w=innerWidth,h=innerHeight;for(const tg of tags){if(tg.o){const bb=new THREE.Box3();tg.o.updateMatrixWorld(true);tg.o.traverse(m=>{if(m.isMesh&&!m.userData.nob){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});v.set((bb.min.x+bb.max.x)/2,bb.min.y-.03,0).project(cam);tg.el.style.left=(v.x*.5+.5)*w+'px';tg.el.style.top=(-v.y*.5+.5)*h+'px';}
+    else{v.set(-1.5,1.75-tg.row*.62+.2,0).project(cam);tg.el.style.left=(v.x*.5+.5)*w+'px';tg.el.style.top=(-v.y*.5+.5)*h-8+'px';tg.el.style.transform='none';}}}
+  requestAnimationFrame(loop);}
+loop();window.__show=1;window.setMode=setMode;
+</script></body></html>
