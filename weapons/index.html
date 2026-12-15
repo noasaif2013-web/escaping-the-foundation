@@ -48,6 +48,39 @@ const skin=new THREE.MeshStandardMaterial({color:new THREE.Color('#c99a74').conv
 function armTo(par,hx,hy,hz,ex,ey,ez){const a=new THREE.Group();par.add(a);const h=new THREE.Vector3(hx,hy,hz),e=new THREE.Vector3(ex,ey,ez);
   const fa=new THREE.Mesh(new THREE.CylinderGeometry(.034,.05,h.distanceTo(e),14),sleeve);fa.position.copy(h).add(e).multiplyScalar(.5);fa.lookAt(h);fa.rotateX(Math.PI/2);a.add(fa);
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),skin);hand.scale.set(1,.75,1.25);hand.position.copy(h);a.add(hand);return a;}
+
+// ---------- first-person hands that actually hold the gun ----------
+const GRIP={ // firing hand: grip centre x,y, tilt, radius | support: centre, tilt (0=vertical grip, 'h'=under a horizontal handguard), radius
+  glock:{g:[-.071,-.012,.21,.02],s:'pistol'},beretta:{g:[-.082,-.02,.18,.021],s:'pistol'},
+  p90:{g:[-.04,-.075,.05,.02],s:[.15,-.075,-.05,.019]},mp5:{g:[-.074,-.03,.28,.019],s:[.26,.05,'h',.03]},colt9:{g:[-.076,-.058,.3,.019],s:[.2,.045,'h',.025]},
+  m4a1:{g:[-.08,-.062,.3,.019],s:[.2,-.03,0,.014]},m4carbine:{g:[-.08,-.062,.3,.019],s:[.16,-.012,'h',.024]},m4mil:{g:[-.08,-.062,.3,.019],s:[.2,-.03,0,.014]},
+  m249:{g:[-.125,-.05,.3,.02],s:[.27,.015,'h',.032]},m32:{g:[-.073,-.01,.25,.019],s:[.25,0,0,.016]},thompson:{g:[-.057,-.06,.15,.02],s:[.155,-.065,-.12,.021]},
+  rpg:{g:[-.048,-.07,.2,.02],s:[.175,-.065,.15,.02]},m2:{g:[-.25,0,0,.012],s:[-.25,0,0,.012],m2:1},flash:{g:[0,0,0,.024],s:null},frag:{g:[0,0,0,.034],s:null}};
+const SKIN=new THREE.MeshStandardMaterial({color:new THREE.Color('#c48e66').convertSRGBToLinear(),roughness:.55}),NAIL=new THREE.MeshStandardMaterial({color:new THREE.Color('#d8b0a0').convertSRGBToLinear(),roughness:.35});
+const SLEEVE=new THREE.MeshStandardMaterial({color:new THREE.Color('#d8691c').convertSRGBToLinear(),roughness:.9});
+function seg(par,a,b,r1,r2,m){const d=b.clone().sub(a),L=d.length();const c=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,L,12),m);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());par.add(c);
+  const j=new THREE.Mesh(new THREE.SphereGeometry(r2,12,8),m);j.position.copy(b);par.add(j);return c;}
+// hand around a grip along local Y (radius r). side=+1 right hand (fingers from +z), -1 left. trig: index finger goes to the trigger instead of wrapping
+function hand(side,r,trig){const h=new THREE.Group(),R=r+.0095,P=(th,y,rr)=>new THREE.Vector3(Math.cos(th)*(rr||R),y,side*Math.sin(th)*(rr||R));
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(.045,20,14),SKIN);palm.scale.set(.3,1.0,.62);palm.position.copy(P(Math.PI*.75,0,R+.004));palm.rotation.y=-side*Math.PI*.25;h.add(palm);
+  const heel=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),SKIN);heel.scale.set(.8,1.1,.9);heel.position.copy(P(Math.PI*.9,-.035,R+.004));h.add(heel);
+  const fy=trig?[.012,-.009,-.029]:[.03,.01,-.01,-.03],th=[Math.PI/2,Math.PI*.2,-Math.PI*.15,-Math.PI*.42];
+  fy.forEach((y,i)=>{const sc=i===fy.length-1?.82:1,r0=.0095*sc;let a=P(Math.PI*.58,y,R+.006);for(let k=1;k<4;k++){const b=P(th[k]*sc+(1-sc)*.3,y-.002*k,R);seg(h,a,b,r0*(1-k*.08),r0*(1-k*.1),SKIN);a=b;}
+    const n=new THREE.Mesh(new THREE.SphereGeometry(.0055,8,6),NAIL);n.position.copy(a);h.add(n);});
+  if(trig){let a=P(Math.PI*.5,.036,R+.004);const b=P(Math.PI*.25,.042,R+.012),c=b.clone().add(new THREE.Vector3(.028,-.006,0)),d=c.clone().add(new THREE.Vector3(.012,-.014,-side*.004));seg(h,a,b,.0098,.0092,SKIN);seg(h,b,c,.0092,.0086,SKIN);seg(h,c,d,.0086,.008,SKIN);}
+  // thumb wraps the other side from the back
+  {let a=P(Math.PI*.85,.03,R+.01);const pts=[P(-Math.PI*.9,.042,R+.004),P(-Math.PI*.62,.046,R),P(-Math.PI*.38,.044,R)];for(const b of pts){seg(h,a,b,.0115,.0105,SKIN);a=b;}}
+  h.userData.wrist=P(Math.PI*.8,-.05,R+.012);return h;}
+function forearm(par,wrist,dir){const d=dir.clone().normalize(),w2=wrist.clone().add(d.clone().multiplyScalar(.07)),e=wrist.clone().add(d.clone().multiplyScalar(.5));
+  seg(par,wrist,w2,.024,.027,SKIN);const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.034,.034,.025,16),SLEEVE);cuff.position.copy(w2);cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);par.add(cuff);
+  seg(par,w2,e,.032,.042,SLEEVE);}
+function fpHands(g,key){const G=GRIP[key];if(!G)return;
+  const [gx,gy,ga,gr]=G.g,R=hand(1,gr,key!=='flash'&&key!=='frag'&&key!=='m2');R.position.set(gx,gy,0);R.rotation.z=-ga;g.add(R);g.updateMatrixWorld(true);
+  const wr=R.localToWorld(R.userData.wrist.clone());g.worldToLocal(wr);forearm(g,wr,new THREE.Vector3(-1,-.75,.55));
+  if(G.m2){R.position.z=.045;const L=hand(-1,gr,false);L.position.set(gx,gy,-.045);g.add(L);g.updateMatrixWorld(true);const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-1,-.6,-.55));return;}
+  if(G.s==='pistol'){const L=hand(-1,gr+.008,false);L.position.set(gx+.006,gy-.016,-.004);L.rotation.z=-ga;g.add(L);g.updateMatrixWorld(true);const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-.85,-.7,-.7));return;}
+  if(!G.s)return;const [sx,sy,sa,sr]=G.s,L=hand(-1,sr,false);L.position.set(sx,sy,0);L.rotation.z=sa==='h'?Math.PI/2:-sa;g.add(L);g.updateMatrixWorld(true);
+  const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-.45,-.8,-.75));}
 function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
   lineup.visible=m==='all';stage.clear();fp.clear();street.visible=m==='fp';fl.visible=m==='one';sc.background=new THREE.Color(m==='fp'?0x8fb4d8:0x15171b);sc.fog=m==='fp'?new THREE.Fog(0x8fb4d8,40,220):null;
   tags.forEach(t=>t.el.style.display=m==='all'?'block':'none');
@@ -58,9 +91,7 @@ function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEa
   if(m==='fp'){const g=WEAPONS[key]();const pist=key==='glock'||key==='beretta';g.rotation.y=Math.PI/2+.04;g.rotation.x=-.02;fp.add(g);
     if(key==='shield'){g.rotation.y=Math.PI/2;g.position.set(-.2,-.35,-.6);g.scale.setScalar(.9);}else if(key==='flash'||key==='frag'){g.position.set(.18,-.17,-.38);}
     else{g.position.set(pist?.15:.17,pist?-.17:-.2,pist?-.55:-.62);if(key==='m2'){g.position.set(.05,-.45,-.85);}if(key==='rpg'){g.position.set(.2,-.12,-.75);}}
-    const gp=new THREE.Vector3(),fw=new THREE.Vector3();g.updateMatrixWorld(true);
-    armTo(fp,g.position.x-.005,g.position.y-.07,g.position.z+(pist?.04:.08),.3,-.5,.1);
-    if(!pist&&key!=='flash'&&key!=='frag'&&key!=='shield')armTo(fp,g.position.x-.015,g.position.y-.04,g.position.z-.2,-.2,-.5,0);
+    if(key!=='shield')fpHands(g,key);
     fpCam.position.set(-1.2,1.7,2);fpCam.lookAt(-.4,1.55,-30);L.innerHTML='<b>'+WEAPON_INFO[key][0]+'</b><span>'+WEAPON_INFO[key][1]+'  ·  first person</span>';document.getElementById('f_'+key).classList.add('on');}
 }
 const list=document.getElementById('list'),fpl=document.getElementById('fpl');
