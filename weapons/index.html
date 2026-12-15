@@ -16,7 +16,7 @@ button.on{background:#c23a24;color:#fff;border-color:#c23a24}
 .row{position:fixed;font:700 15px Oswald,Arial;color:#f0b040;pointer-events:none;text-shadow:0 1px 3px #000}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="ui"><h1>ARMOURY</h1><button id="all" class="on">All weapons by wanted level</button><div class="t">Close-up (drag to spin)</div><div id="list"></div><div class="t">First person</div><div id="fpl"></div></div>
+<div id="ui"><h1>ARMOURY</h1><button id="all" class="on">All weapons by wanted level</button><div class="t">Close-up (drag to spin)</div><div id="list"></div><div class="t">First person</div><div id="fpl"></div><div class="t">Aim down sights</div><button id="a_m4mil">M4A1 SOPMOD (ACOG)</button><button id="a_m4a1">M4A1 (holo sight)</button></div>
 <div id="lbl"></div>
 <script src="../three.min.js"></script><script src="../OrbitControls.js"></script><script src="../BufferGeometryUtils.js"></script><script src="weapons.js"></script>
 <script>
@@ -81,7 +81,7 @@ function fpHands(g,key){const G=GRIP[key];if(!G)return;
   if(G.s==='pistol')return; // one-handed pistol grip
   if(!G.s)return;const [sx,sy,sa,sr]=G.s,L=hand(-1,sr,false);L.position.set(sx,sy,0);L.rotation.z=sa==='h'?Math.PI/2:-sa;g.add(L);g.updateMatrixWorld(true);
   const wl=L.localToWorld(L.userData.wrist.clone());g.worldToLocal(wl);forearm(g,wl,new THREE.Vector3(-.45,-.8,-.75));}
-function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+function setMode(m,key,ads){mode=m;cur=key;document.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
   lineup.visible=m==='all';stage.clear();fp.clear();street.visible=m==='fp';fl.visible=m==='one';sc.background=new THREE.Color(m==='fp'?0x8fb4d8:0x15171b);sc.fog=m==='fp'?new THREE.Fog(0x8fb4d8,40,220):null;
   tags.forEach(t=>t.el.style.display=m==='all'?'block':'none');
   const L=document.getElementById('lbl');
@@ -91,13 +91,14 @@ function setMode(m,key){mode=m;cur=key;document.querySelectorAll('button').forEa
   if(m==='fp'){const g=WEAPONS[key]();const pist=key==='glock'||key==='beretta';g.rotation.y=Math.PI/2+.04;g.rotation.x=-.02;fp.add(g);
     if(key==='shield'){g.rotation.y=Math.PI/2;g.position.set(-.2,-.35,-.6);g.scale.setScalar(.9);}else if(key==='flash'||key==='frag'){g.position.set(.18,-.17,-.38);}
     else{g.position.set(pist?.15:.17,pist?-.17:-.2,pist?-.55:-.62);if(key==='m2'){g.position.set(.05,-.45,-.85);}if(key==='rpg'){g.position.set(.2,-.12,-.75);}}
+    if(ads){const sy=key==='m4mil'?.115:.107;g.rotation.set(0,Math.PI/2,0);g.position.set(0,-sy,key==='m4mil'?-.16:-.3);}
     if(key!=='shield')fpHands(g,key);
     fpCam.position.set(-1.2,1.7,2);fpCam.lookAt(-.4,1.55,-30);L.innerHTML='<b>'+WEAPON_INFO[key][0]+'</b><span>'+WEAPON_INFO[key][1]+'  ·  first person</span>';document.getElementById('f_'+key).classList.add('on');}
 }
 const list=document.getElementById('list'),fpl=document.getElementById('fpl');
 for(const key of Object.keys(WEAPON_INFO)){const b=document.createElement('button');b.id='b_'+key;b.textContent=WEAPON_INFO[key][0];b.onclick=()=>setMode('one',key);list.appendChild(b);
   const f=document.createElement('button');f.id='f_'+key;f.textContent=WEAPON_INFO[key][0];f.onclick=()=>setMode('fp',key);fpl.appendChild(f);}
-document.getElementById('all').onclick=()=>setMode('all');
+document.getElementById('all').onclick=()=>setMode('all');for(const k of ['m4mil','m4a1'])document.getElementById('a_'+k).onclick=()=>{setMode('fp',k,true);document.getElementById('a_'+k).classList.add('on');};
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=fpCam.aspect=w/h;cam.updateProjectionMatrix();fpCam.updateProjectionMatrix();}addEventListener('resize',size);size();
 setMode('all');
 const v=new THREE.Vector3();let t=0;

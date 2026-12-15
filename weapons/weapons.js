@@ -128,8 +128,17 @@ function ar(o){const g=new THREE.Group(),{B,C,E,S}=kit(g),fd=o.fde,m=fd?M.fdeM()
   B(.2,.032,.042,m,-.005,.003,0);B(.04,.005,.044,m,.05,.018,0);curvedMag(E,.04,-.01,fd?M.fde():M.poly(),.19,.026);
   pistolGrip(E,-.065,-.012,fd?p:M.grip(),.3);trigGuard(E,B,-.025,-.012,m,.024);
   C(.015,.015,.17,m,-.2,.035,0,10);E([[-.31,.07],[-.21,.055],[-.21,.0],[-.25,-.012],[-.31,-.045],[-.33,-.045],[-.33,.07]],.044,p,0,0,0,null,.004);B(.012,.12,.05,M.rubber(),-.335,.012,0);
-  if(o.holo){B(.07,.04,.04,M.dark(),-.02,.1,0);const w=new THREE.Mesh(new THREE.PlaneGeometry(.032,.026),M.glass());w.rotation.y=Math.PI/2;w.position.set(-.02,.1,0);g.add(w);S(.0025,M.red(),-.03,.1,0);}
-  if(o.acog){C(.02,.018,.13,M.dark(),-.02,.115,0,18);C(.024,.024,.03,M.rubber(),-.09,.115,0,18);C(.023,.02,.035,M.dark(),.055,.115,0,18);B(.05,.03,.03,M.dark(),-.02,.088,0);C(.003,.003,.07,M.red(),-.02,.135,0,6);}
+  const tube=(r1,r2,l,m,x,y)=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,l,28,1,true),m.clone());t.material.side=THREE.DoubleSide;t.rotation.z=-Math.PI/2;t.position.set(x,y,0);g.add(t);return t;};
+  const lens=(r,x,y)=>{const l=new THREE.Mesh(new THREE.CircleGeometry(r,28),new THREE.MeshStandardMaterial({color:0x9fd0ff,roughness:.02,metalness:.5,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));l.rotation.y=Math.PI/2;l.position.set(x,y,0);g.add(l);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.002,8,28),M.dark());rim.rotation.y=Math.PI/2;rim.position.set(x,y,0);g.add(rim);return l;};
+  if(o.holo){// open holographic sight: base, side walls, hood, see-through window with red dot
+    B(.07,.012,.04,M.dark(),-.02,.084,0);for(const z of [-1,1])B(.05,.038,.005,M.dark(),-.012,.105,z*.0175);B(.05,.006,.04,M.dark(),-.012,.126,0);B(.022,.01,.04,M.dark(),-.045,.093,0);
+    const w=new THREE.Mesh(new THREE.PlaneGeometry(.03,.03),new THREE.MeshStandardMaterial({color:0x9fd0ff,roughness:.02,metalness:.4,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false}));w.rotation.y=Math.PI/2;w.position.set(.0,.107,0);g.add(w);
+    S(.0018,M.red(),.0,.107,0);}
+  if(o.acog){// hollow ACOG: open tube, glass at both ends, red chevron inside
+    tube(.019,.017,.13,M.dark(),-.02,.115);tube(.025,.025,.03,M.rubber(),-.095,.115);tube(.024,.02,.035,M.dark(),.06,.115);
+    lens(.017,.077,.115);lens(.016,-.075,.115);B(.05,.03,.026,M.dark(),-.02,.088,0);C(.003,.003,.07,M.red(),-.02,.137,0,6);
+    const ch=new THREE.Mesh(new THREE.ConeGeometry(.0028,.006,3),M.red());ch.position.set(.0,.112,0);g.add(ch);}
   if(o.irons&&!o.holo&&!o.acog){B(.03,.035,.02,m,-.1,.095,0);}
   if(o.peq){B(.07,.035,.03,fd?M.fde():M.poly(),.25,.045,.05);C(.006,.006,.01,M.dark(),.29,.052,.05,8);const beam=C(.0015,.0015,6,M.green(),.29+3,.052,.05,6);beam.userData.nob=1;if(o.light){C(.013,.013,.07,M.dark(),.27,.02,-.05,12);}}
   if(o.grip){B(.025,.07,.025,p,.2,-.02,0);}
