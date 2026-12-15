@@ -500,14 +500,14 @@ function updHeli(L,dt){
   L.shells=L.shells.filter(s=>s.life>0);for(const f of L.fx)f.t-=dt;L.fx=L.fx.filter(f=>f.t>0);if(L.shake>0)L.shake-=dt;
   if(L.hp<=0){gameOver('Your helicopter was shot down over the bridge.');return;}
   if(ldz&&P.y<landH(P.x,P.z)+.6&&P.spd<6){L.flags.done=true;sfx('click');P.spd=0;L.cut={i:-1,t:0,rot:38,lines:[
-    {who:'',text:'The tired guards on the bridge never got a clear look at you. The Black Hawk touches down in a clearing near Colter.'},
-    {who:'Arthur',text:'Dutch Marston lives out here. Old friend. He\'ll help us.'},
-    {who:'',text:'A door creaks open. A man steps out onto the porch with a lantern in his hand.'},
+    {who:'',text:'The tired guards on the bridge never got a clear look at you. The Black Hawk touches down in a clearing near Colter.',dur:6},
+    {who:'Arthur',text:'Dutch Marston lives out here. Old friend. He\'ll help us.',dur:14},
+    {who:'',text:'A door creaks open. A man steps out onto the porch with a lantern in his hand.',dur:5},
     {who:'Dutch',text:'Arthur Hopper... I thought they locked you away for good. And who are these two?'},
     {who:'Arthur',text:'Long story. This is Jack, and that\'s Jim. We need to get to Liberty City.'},
     {who:'Jack',text:'We won\'t cause you any trouble, Mr. Marston.'},
-    {who:'Dutch',text:'Take my old European truck out back. But nothing\'s free. Deliver this cargo for me on the way.'},
-    {who:'',text:'It\'s a 12-hour drive. Arthur takes the wheel. Jack and Jim climb into the bed in the back.'},
+    {who:'Dutch',text:'Take my old European truck out back. But nothing\'s free. Deliver this cargo for me on the way.',dur:6.5},
+    {who:'',text:'It\'s a 12-hour drive. Arthur takes the wheel. Jack and Jim climb into the bed in the back.',dur:10},
     {who:'',text:'W/S to speed up and brake, A/D to steer. Stay on the road and don\'t wreck Dutch\'s cargo.'}]};say(L.cut.lines,goDrive);}
 }
 
@@ -521,29 +521,29 @@ const DRV_A=[
   {who:'',text:'Arthur pulls Dutch\'s truck out onto the highway. Jack lies down on the bench in the back. Jim is already snoring on the floor.'},
   {who:'Arthur',text:'Get some sleep, kid. I\'ll wake you when it\'s your turn.'},
   {who:'Jack',text:'...Alright. Wake me up if anything happens.'},
-  {who:'',text:'Jack closes his eyes.'}];
+  {who:'',text:'Jack closes his eyes.',dur:3}];
 const DRV_P=[
-  {who:'',text:'Hours later. The truck slows down and stops on the side of the road. Red and blue lights flash through the curtains.'},
+  {who:'',text:'Hours later. The truck slows down and stops on the side of the road. Red and blue lights flash through the curtains.',dur:6},
   {who:'',text:'Jack wakes up. Arthur is outside, talking to a police officer. Jack stays down, peeks through the curtain, and listens.'},
   {who:'Officer',text:'Evening. We\'re looking for three escaped prisoners: Jack, Jim Morgan and Arthur Hopper. Seen anyone like that?'},
   {who:'Arthur',text:'No, officer. Just me and the cargo. I\'m hauling feed for a farm out near Colter.'},
   {who:'Officer',text:'Mind if I take a look in the back of the cab?'},
   {who:'Arthur',text:'My nephew\'s asleep back there. Kid\'s been sick all week. And I\'m already four hours behind.'},
   {who:'Officer',text:'...Alright. Drive safe, and keep your eyes open. Those three are dangerous.'},
-  {who:'',text:'The officer walks back to his car. Arthur climbs back into the cab. Jack shuts his eyes before Arthur can see he was awake.'}];
+  {who:'',text:'The officer walks back to his car. Arthur climbs back into the cab. Jack shuts his eyes before Arthur can see he was awake.',dur:7}];
 const DRV_G=[
-  {who:'',text:'Before sunrise, the truck pulls into a gas station in the middle of nowhere. Nobody has eaten since the Foundation.'},
-  {who:'Arthur',text:'Keep your heads down. Grab some food and let\'s get moving.'},
+  {who:'',text:'Before sunrise, the truck pulls into a gas station in the middle of nowhere. Nobody has eaten since the Foundation.',dur:13},
+  {who:'Arthur',text:'Keep your heads down. Grab some food and let\'s get moving.',dur:6.5},
   {who:'Cashier',text:'Morning! Kitchen\'s still open. What can I get you?'},
   {who:'Jack',text:'Uh... (look at the menu)',choices:FOODS,onChoose:i=>{L.food=i;DRV_G[8].text='Three '+FOODS3[i]+' and a '+DRINKS[L.drink||0].toLowerCase()+'. That\'s 32.50.';DRV_G[13].text=['This chicken is unreal. Crispy, spicy... I could cry.','Real steak. Real cheese. I forgot food could taste like this.','Best burger I\'ve ever had. Or maybe I\'m just that hungry.'][i];}},
   {who:'Arthur',text:'Make that three.'},
-  {who:'',text:'While the food cooks, Jack walks over to the drinks fridges. Way too many to choose from.'},
+  {who:'',text:'While the food cooks, Jack walks over to the drinks fridges. Way too many to choose from.',dur:7},
   {who:'Jack',text:'(Which one...)',choices:DRINKS,onChoose:i=>{L.drink=i;DRV_G[7].text='Jack opens the fridge and grabs a cold '+DRINKS[i].toLowerCase()+'.';DRV_G[8].text='Three '+FOODS3[L.food||0]+' and a '+DRINKS[i].toLowerCase()+'. That\'s 32.50.';}},
-  {who:'',text:'Jack opens the fridge and grabs a cold drink.'},
+  {who:'',text:'Jack opens the fridge and grabs a cold drink.',dur:5.5},
   {who:'Cashier',text:'That\'s 32.50.'},
   {who:'Arthur',text:'Here. Keep the change.'},
-  {who:'',text:'They carry the food back to the truck.'},
-  {who:'',text:'They squeeze in around the little table in the back of the cab and eat.'},
+  {who:'',text:'They carry the food back to the truck.',dur:13},
+  {who:'',text:'They squeeze in around the little table in the back of the cab and eat.',dur:5},
   {who:'Jim',text:'First real food in years.'},
   {who:'Jack',text:'...'},
   {who:'Arthur',text:'Your turn, Jack. I need some sleep. Wake me up when you see the city lights.'},
@@ -654,7 +654,9 @@ const CUES=[[1,()=>sfx('sting')],[6.5+6.6,()=>speak('Jack','what is going on out
 function advance(){sfx('blip');dlg.i++;if(dlg.i<dlg.lines.length)speak(dlg.lines[dlg.i].who,dlg.lines[dlg.i].text);else hush();if(dlg.i>=dlg.lines.length){const cb=dlg.onDone;dlg=null;cb&&cb();}}
 function choose(){sfx('click');const ln=dlg.lines[dlg.i];const stop=ln.onChoose&&ln.onChoose(dlg.sel);if(stop){dlg=null;return;}advance();}
 function updDlg(){
-  const ln=dlg.lines[dlg.i];
+  const ln=dlg.lines[dlg.i];if(dlg.ti!==dlg.i){dlg.ti=dlg.i;dlg.ts=performance.now();}
+  if(!ln.choices){const el=(performance.now()-dlg.ts)/1000,dur=ln.dur||clamp(1.8+String(ln.text).length*.055,2.6,9),talking=!!(window.speechSynthesis&&speechSynthesis.speaking);
+    if(el>dur&&(!talking||el>dur+8)){advance();return;}}
   if(ln.choices){const n=ln.choices.length;
     if(hit('arrowup')||hit('w'))dlg.sel=(dlg.sel+n-1)%n;if(hit('arrowdown')||hit('s'))dlg.sel=(dlg.sel+1)%n;
     for(let i=0;i<n;i++)if(hit(String(i+1))){dlg.sel=i;choose();return;}
@@ -2409,7 +2411,7 @@ function drawDlg(){
   const n=ln.choices?ln.choices.length:0,base=H-62-n*36;subtitle(ln.who,ln.text,base);dlg.rects=[];
   if(n){ln.choices.forEach((c,i)=>{const cy=base+18+i*36;ctx.font='600 18px Inter,sans-serif';const label=(i+1)+'.  '+c,w=ctx.measureText(label).width+44,r=[W/2-w/2,cy,w,30];dlg.rects.push(r);
       ctx.fillStyle=dlg.sel===i?'rgba(215,31,26,.9)':'rgba(0,0,0,.5)';ctx.fillRect(r[0],r[1],r[2],r[3]);txt(label,W/2,cy+21,'600 18px Inter,sans-serif','#fff','center');});}
-  else{ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.strokeRect(W-96.5,H-58.5,50,20);txt('SPACE',W-71,H-44,'700 10px Inter,sans-serif','rgba(255,255,255,.6)','center');}
+  else{ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.strokeRect(W-96.5,H-58.5,50,20);txt('SKIP',W-71,H-44,'700 10px Inter,sans-serif','rgba(255,255,255,.6)','center');}
 }
 const MNAMES=LEVELS.map(l=>l.name);
 function drawNotice(){if(!toast)return;toast.t-=1/60;if(toast.t<=0){toast=null;return;}ctx.font='600 15px Inter,sans-serif';const w=Math.min(ctx.measureText(toast.text).width+32,920);ctx.fillStyle='rgba(10,11,14,.9)';ctx.fillRect(W/2-w/2,14,w,36);ctx.fillStyle='#d71f1a';ctx.fillRect(W/2-w/2,14,3,36);txt(toast.text,W/2,38,'600 15px Inter,sans-serif','#fff','center');}
