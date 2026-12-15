@@ -96,26 +96,26 @@ W.beretta=()=>{const g=new THREE.Group(),{B,C,E}=kit(g),s=M.blued(),st=M.steel()
 W.p90=()=>{const g=new THREE.Group(),{B,C,E,S,ES}=kit(g),p=new THREE.MeshStandardMaterial({color:0x050607,roughness:.5,metalness:.15}),d=M.dark(),br=M.brass();
   // moulded one-piece body: rounded outline + deep rounded sides
   ES([[-.25,-.062],[-.25,.045],[-.235,.056],[.1,.056],[.16,.05],[.215,.03],[.24,.012],[.242,-.01],[.225,-.022],[.2,-.03],[.19,-.06],[.198,-.095],[.188,-.104],[.165,-.1],[.14,-.104],[.035,-.104],
-     [.012,-.118],[-.02,-.122],[-.07,-.121],[-.11,-.104],[-.15,-.078],[-.2,-.07],[-.245,-.068]],.062,p,0,0,0,
+     [.012,-.118],[-.02,-.122],[-.07,-.121],[-.11,-.104],[-.15,-.078],[-.2,-.07],[-.245,-.068]],.046,p,0,0,0,
     [Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2;return[-.056+.044*Math.cos(a)+.006*Math.sin(a),-.071+.026*Math.sin(a)];}),
-     [[.038,-.05],[.128,-.05],[.138,-.066],[.13,-.091],[.046,-.091],[.03,-.072]]],.02,.022);
-  ES([[-.252,-.06],[-.238,-.06],[-.238,.04],[-.252,.04]],.064,M.rubber(),0,0,0,null,.006,.006);                                  // butt pad
+     [[.038,-.05],[.128,-.05],[.138,-.066],[.13,-.091],[.046,-.091],[.03,-.072]]],.016,.022);
+  ES([[-.252,-.06],[-.238,-.06],[-.238,.04],[-.252,.04]],.048,M.rubber(),0,0,0,null,.006,.006);                                  // butt pad
   // translucent magazine on top, rounds lying across it
-  ES([[-.13,.054],[.14,.054],[.145,.084],[-.125,.086]],.05,new THREE.MeshStandardMaterial({color:new THREE.Color('#4a2e14').convertSRGBToLinear(),roughness:.12,metalness:.1,transparent:true,opacity:.7}),0,0,0,null,.01,.008);
-  for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.0028,.0028,.044,8),br);c.rotation.x=Math.PI/2;c.position.set(-.115+i*.0098,.07+(i%2)*.006,0);g.add(c);}
+  ES([[-.13,.054],[.14,.054],[.145,.084],[-.125,.086]],.038,new THREE.MeshStandardMaterial({color:new THREE.Color('#4a2e14').convertSRGBToLinear(),roughness:.12,metalness:.1,transparent:true,opacity:.7}),0,0,0,null,.01,.008);
+  for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.0028,.0028,.044,8),br);c.rotation.x=Math.PI/2;c.scale.y=.75;c.position.set(-.115+i*.0098,.07+(i%2)*.006,0);g.add(c);}
   
   // rail bridge with side cut-outs
-  ES([[.0,.084],[.16,.084],[.165,.14],[.005,.14],[-.02,.11]],.034,p,0,0,0,[[[.025,.096],[.06,.096],[.06,.128],[.028,.125]],[[.07,.096],[.105,.096],[.105,.128],[.07,.128]],[[.115,.096],[.148,.096],[.15,.128],[.115,.128]]],.008,.01);
-  B(.175,.012,.036,d,.082,.146,0);for(let i=0;i<16;i++)B(.005,.006,.038,d,.0+i*.011,.155,0);
-  ES([[-.02,.11],[.005,.14],[-.003,.142],[-.04,.088],[-.028,.084]],.024,p,0,0,0,null,.007,.006);                                    // rear strut
+  ES([[.0,.084],[.16,.084],[.165,.14],[.005,.14],[-.02,.11]],.024,p,0,0,0,[[[.025,.096],[.06,.096],[.06,.128],[.028,.125]],[[.07,.096],[.105,.096],[.105,.128],[.07,.128]],[[.115,.096],[.148,.096],[.15,.128],[.115,.128]]],.008,.01);
+  B(.175,.012,.026,d,.082,.146,0);for(let i=0;i<16;i++)B(.005,.006,.027,d,.0+i*.011,.155,0);
+  ES([[-.02,.11],[.005,.14],[-.003,.142],[-.04,.088],[-.028,.084]],.018,p,0,0,0,null,.007,.006);                                    // rear strut
   B(.02,.05,.03,p,.15,.065,0);                                                                                                    // front post into the body
   // barrel + slotted flash hider, charging handles, selector, trigger, sling loop
   C(.009,.009,.04,M.metal(),.255,.0,0,16);C(.012,.012,.04,d,.29,.0,0,16);for(let i=0;i<4;i++)B(.022,.003,.026,d,.29,.0,0).rotation.x=i*Math.PI/4;
-  for(const z of [-1,1]){B(.022,.01,.006,d,.165,.038,z*.031);}
-  const sel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.06,18),d);sel.rotation.x=Math.PI/2;sel.position.set(.06,-.1,0);g.add(sel);
+  for(const z of [-1,1]){B(.022,.01,.006,d,.165,.038,z*.024);}
+  const sel=new THREE.Mesh(new THREE.CylinderGeometry(.009,.009,.047,18),d);sel.rotation.x=Math.PI/2;sel.position.set(.06,-.1,0);g.add(sel);
   B(.006,.026,.01,d,.085,-.068,0,.25);
-  const lp=new THREE.Mesh(new THREE.TorusGeometry(.009,.0025,6,14),M.steel());lp.position.set(-.235,-.05,.031);g.add(lp);
-  mark(g,[{t:'FN HERSTAL   P90',w:800},{t:'Cal. 5.7x28   MADE IN BELGIUM',w:500}],-.17,.0,.0312,.11,.02);mark(g,[{t:'5.7x28   50',w:600}],.0,.07,.025,.07,.008);
+  const lp=new THREE.Mesh(new THREE.TorusGeometry(.009,.0025,6,14),M.steel());lp.position.set(-.235,-.05,.024);g.add(lp);
+  mark(g,[{t:'FN HERSTAL   P90',w:800},{t:'Cal. 5.7x28   MADE IN BELGIUM',w:500}],-.17,.0,.0235,.11,.02);mark(g,[{t:'5.7x28   50',w:600}],.0,.07,.019,.07,.008);
   return g;};
 W.mp5=()=>{const g=new THREE.Group(),{B,C,E,S}=kit(g),m=M.metal(),p=M.poly(),d=M.dark(),st=M.steel();
   C(.022,.022,.34,m,.04,.06,0,18);B(.3,.03,.036,m,.02,.033,0);                                    // receiver
