@@ -8,7 +8,7 @@ const PEOPLE={ready:false,failed:false,src:null,clips:{},tex:{}};
 function peopleLoad(base,cb){
   if(!THREE.GLTFLoader||!THREE.SkeletonUtils){PEOPLE.failed=true;cb&&cb(false);return;}
   let left=2;const done=()=>{if(--left===0){PEOPLE.ready=!PEOPLE.failed;cb&&cb(PEOPLE.ready);}};
-  new THREE.GLTFLoader().load(base+'people/rpm.glb',g=>{PEOPLE.src=g.scene;prepSource(g.scene);done();},undefined,e=>{console.error(e);PEOPLE.failed=true;done();});
+  new THREE.GLTFLoader().load(base+'people/rpm.json',g=>{PEOPLE.src=g.scene;prepSource(g.scene);done();},undefined,e=>{console.error(e);PEOPLE.failed=true;done();});
   fetch(base+'people/anims.json').then(r=>r.json()).then(a=>{for(const j of a)PEOPLE.clips[j.name]=THREE.AnimationClip.parse(j);done();}).catch(e=>{console.error(e);PEOPLE.failed=true;done();});
 }
 /* one-off mesh surgery on the source avatar: cut the tail-coat into a plain
