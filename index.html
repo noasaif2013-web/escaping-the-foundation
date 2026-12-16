@@ -976,16 +976,32 @@ if(!o.oldman&&!o.zombie){for(const s of [-1,1]){const eg=new THREE.Group();eg.po
   g.scale.setScalar(o.scale||o.h||(.88+Math.random()*.1));
   return g;
 }
+/* ---------- walk / run cycle from real gait curves (degrees over one stride, heel strike at 0) ---------- */
+const GAIT={hipW:[[0,24],[.12,21],[.3,8],[.5,-9],[.6,-5],[.72,12],[.86,27],[1,24]],kneeW:[[0,4],[.13,17],[.3,8],[.42,5],[.6,38],[.72,61],[.85,34],[.95,4],[1,4]],
+  hipR:[[0,32],[.18,8],[.38,-18],[.5,-8],[.7,30],[.85,46],[1,32]],kneeR:[[0,22],[.14,38],[.32,16],[.48,55],[.66,112],[.84,58],[1,22]]};
+function gk(k,p){p=((p%1)+1)%1;for(let i=1;i<k.length;i++)if(p<=k[i][0]){const a=k[i-1],b=k[i],t=(p-a[0])/(b[0]-a[0]),e=.5-.5*Math.cos(t*Math.PI);return (a[1]+(b[1]-a[1])*e)*Math.PI/180;}return k[0][1]*Math.PI/180;}
 function animFig(m,x,z,ang,dt,armed){
-  const u=m.userData,sp=u.lx==null?0:Math.hypot(x-u.lx,z-u.lz)/Math.max(dt,1e-3);
+  const u=m.userData,sc=m.scale.x||1,dd=u.lx==null?0:Math.hypot(x-u.lx,z-u.lz),sp=dd/Math.max(dt,1e-3);
   if(ang==null){if(u.lx!=null&&sp>.3)u.face=Math.atan2(z-u.lz,x-u.lx);ang=u.face;}
-  u.lx=x;u.lz=z;const amp=Math.min(1,sp/3.2);u.ph+=dt*Math.max(sp*2.1,0);
-  const s=Math.sin(u.ph)*.62*amp,br=Math.sin(timeNow*1.7+u.ph)*.015;
-  u.legL.rotation.z=s;u.legR.rotation.z=-s;
-  u.kneeL.rotation.z=-Math.max(0,Math.sin(u.ph+1.3))*1.05*amp;u.kneeR.rotation.z=-Math.max(0,Math.sin(u.ph+1.3+Math.PI))*1.05*amp;
+  u.lx=x;u.lz=z;
+  const vr=Math.min(sp/sc,8);u.vs=(u.vs||0)+(vr-(u.vs||0))*Math.min(1,dt*8);const v=u.vs;
+  const amp=clamp(v/.9,0,1),run=clamp((v-2.4)/1.4,0,1),stride=sc*clamp(.95+.42*v,1.25,3.3);
+  if(u.gp==null)u.gp=Math.random();u.gp=(u.gp+(dd>0?dd/stride:0))%1;if(amp<.05)u.gp+=(Math.round(u.gp*2)/2-u.gp)*Math.min(1,dt*4);
+  const pL=u.gp,pR=u.gp+.5,L=(a,b,p)=>gk(a,p)*(1-run)+gk(b,p)*run;
+  const hipL=L(GAIT.hipW,GAIT.hipR,pL)*amp,hipR=L(GAIT.hipW,GAIT.hipR,pR)*amp,knL=L(GAIT.kneeW,GAIT.kneeR,pL)*amp,knR=L(GAIT.kneeW,GAIT.kneeR,pR)*amp;
+  // hip offset so the standing leg is straight under the body (curves are centred on +8 deg)
+  const off=(.14*(1-run)+.1*run)*amp;
+  u.legL.rotation.z=hipL-off;u.legR.rotation.z=hipR-off;u.kneeL.rotation.z=-knL;u.kneeR.rotation.z=-knR;
+  const br=Math.sin(timeNow*1.7+u.gp*6.28)*.012;
   if(armed){u.armL.rotation.set(-.45,0,1.2);u.elL.rotation.set(0,0,.5);u.armR.rotation.set(.2,0,.95);u.elR.rotation.set(0,0,.95);u.gun.visible=true;}
-  else{u.armL.rotation.set(.07,0,-s*.75+br);u.armR.rotation.set(-.07,0,s*.75+br);u.elL.rotation.set(0,0,.22+Math.max(0,-s)*.5);u.elR.rotation.set(0,0,.22+Math.max(0,s)*.5);u.gun.visible=false;}
-  m.position.set(x,Math.abs(Math.sin(u.ph))*.035*amp,z);m.rotation.y=-ang;
+  else{// arms swing against the same-side leg, elbows bend more on the forward swing and a lot when running
+    const aL=-(hipL-off)*(1.05-.1*run),aR=-(hipR-off)*(1.05-.1*run),eb=.28+1.1*run*amp;
+    u.armL.rotation.set(.07+.05*amp,0,aL+br);u.armR.rotation.set(-.07-.05*amp,0,aR+br);
+    u.elL.rotation.set(0,0,eb+Math.max(0,aL)*.55);u.elR.rotation.set(0,0,eb+Math.max(0,aR)*.55);u.gun.visible=false;}
+  // pelvis: lowest at heel strike, highest at mid-stance; runners float
+  const bob=(1-Math.cos(u.gp*Math.PI*4))*.5,y=amp*sc*((1-run)*(.028*bob-.012)+run*(.06*bob-.03));
+  if(u.head)u.head.rotation.z=amp*(.04+.06*run)*.6;
+  m.position.set(x,y,z);m.rotation.set(0,-ang,-amp*(.035+.1*run));
 }
 const LOOKS={
   jack:{suit:0xe8731c,skin:'#d4a47c',hair:'#2a1c12',stubble:1,label:'D-9341',eye:'#4a6a8a'},
@@ -1788,6 +1804,14 @@ function buildHeli(L){R.fpArms=null;camReset();
     const ln=new THREE.Group();ln.position.set(.25,.95,.36);const lb=box(.12,.18,.12,new THREE.MeshBasicMaterial({color:0xffd27a}));ln.add(lb);const ll=new THREE.PointLight(0xffc070,1.4,8,1.8);ln.add(ll);dutch.add(ln);}
    dutch.scale.setScalar(SC);dutch.visible=false;cg.add(dutch);
    const truck=euroTruck({door:1});truck.scale.setScalar(SC);truck.position.set(L.LZ.x+52,0,L.LZ.z-10);truck.rotation.y=Math.PI/2;cg.add(truck);
+   {// gravel road past the ranch (the truck sits on it) + a driveway up to Dutch's porch
+    const gm=new THREE.MeshStandardMaterial({map:gravelTex(),roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),rz=truck.position.z,rp=[];
+    for(let i=0;i<=200;i++){const x=L.LZ.x-170+i*2.2;rp.push([x,rz+Math.sin((x-L.LZ.x)/60)*6*clamp(Math.abs(x-(L.LZ.x+52))/70-.4,0,1)]);}
+    cg.add(groundRibbon(rp,6.5,gm,lzh,7));
+    const dp=[];for(let i=0;i<=24;i++){const t=i/24,x=HX-9+Math.sin(t*Math.PI)*1.5,z=rz+2+(HZ-rz-2)*t;dp.push([x,z]);}
+    const dm2=gm.clone();dm2.map=gm.map;cg.add(groundRibbon(dp,3.6,dm2,lzh,6));
+    const mb=new THREE.Group();mb.position.set(HX-14,landH(HX-14,rz+4.2)-lzh,rz+4.2);const pm=mstd(0x5a4632,{roughness:1});{const po=box(.12,1.2,.12,pm);po.position.y=.6;mb.add(po);const bx=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.5,14,1,false,0,Math.PI),mstd(0x3a3c40,{metalness:.5,roughness:.5}));bx.rotation.z=Math.PI/2;bx.position.y=1.28;mb.add(bx);const bb=box(.5,.16,.32,mstd(0x3a3c40,{metalness:.5,roughness:.5}));bb.position.y=1.2;mb.add(bb);}
+    mb.scale.setScalar(SC);cg.add(mb);}
    const tdoor=[0,1,2].map(k=>[truck.position.x+(-4.2+k*.9)*SC,truck.position.z+1.9*SC]);
    const trio=['jack','arthur','jim'].map(k=>{const f=figure(LOOKS[k]);f.scale.setScalar(SC);f.visible=false;cg.add(f);return f;});
    R.cut={cg,D,Din,stops,dutch,truck,trio,house,tdoor,SC};}
@@ -1963,6 +1987,19 @@ function cabMirrors(R,t,dt){
 }
 
 /* ---------- realistic European tractor + curtain-side trailer (forward = -z, ground y=0, metres) ---------- */
+function gravelTex(){return cTex(256,512,(x,w,h)=>{const r=seeded(17);x.fillStyle='#8a7d68';x.fillRect(0,0,w,h);
+  for(let i=0;i<9000;i++){const c=90+r()*90|0;x.fillStyle=`rgba(${c},${c*.92|0},${c*.8|0},${.25+r()*.5})`;const sz=1+r()*3;x.fillRect(r()*w,r()*h,sz,sz);}
+  for(const cx of [.3,.7]){const g=x.createLinearGradient(w*(cx-.1),0,w*(cx+.1),0);g.addColorStop(0,'rgba(60,50,38,0)');g.addColorStop(.5,'rgba(60,50,38,.45)');g.addColorStop(1,'rgba(60,50,38,0)');x.fillStyle=g;x.fillRect(w*(cx-.1),0,w*.2,h);}
+  x.fillStyle='rgba(120,140,70,.35)';for(let i=0;i<600;i++){const y=r()*h;x.fillRect(w*.5-1+(r()-.5)*14,y,2,4+r()*6);}
+  for(const [a,b] of [[0,.07],[1,.93]]){const g=x.createLinearGradient(w*a,0,w*b,0);g.addColorStop(0,'rgba(70,82,44,.95)');g.addColorStop(1,'rgba(70,82,44,0)');x.fillStyle=g;x.fillRect(Math.min(w*a,w*b),0,w*.07,h);}},[1,1]);}
+/* a strip that hugs the terrain: pts = [[x,z],...] in world, y from landH, minus base */
+function groundRibbon(pts,wd,mat,base,vrep){const n=pts.length,pos=new Float32Array(n*2*3),uv=new Float32Array(n*2*2),idx=[];let acc=0;
+  for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;if(i)acc+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    for(let j=0;j<2;j++){const sg=j?.5:-.5,x=pts[i][0]+nx*wd*sg,z=pts[i][1]+nz*wd*sg,k=i*2+j;pos[k*3]=x;pos[k*3+1]=landH(x,z)-base+.12;pos[k*3+2]=z;uv[k*2]=j;uv[k*2+1]=acc/vrep;}
+    if(i<n-1){const q=i*2;idx.push(q,q+2,q+1,q+1,q+2,q+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  if(g.attributes.normal.array[1]<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals();}
+  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;return m;}
 function curtainTex(){return cTex(1024,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d9dcd6');g.addColorStop(1,'#b9bdb5');x.fillStyle=g;x.fillRect(0,0,w,h);
   for(let i=0;i<w;i+=9){x.fillStyle='rgba(0,0,0,'+(.04+.05*Math.abs(Math.sin(i*.7)))+')';x.fillRect(i,0,4,h);}
   x.fillStyle='#2f5a2a';x.fillRect(0,h*.62,w,h*.18);x.fillStyle='#e8e2c8';x.font='700 62px Oswald,Anton,Arial';x.textAlign='center';x.fillText('MARSTON FARM SUPPLY',w/2,h*.47);
@@ -1978,7 +2015,16 @@ function euroTruck(opt){opt=opt||{};
   // cab shell: rounded side profile, extruded across the width
   {const s=new THREE.Shape();s.moveTo(-5.22,1.15);s.lineTo(-5.27,1.95);s.lineTo(-5.12,3.05);s.quadraticCurveTo(-5.0,3.45,-4.6,3.45);s.lineTo(-2.5,3.45);s.lineTo(-2.5,1.15);s.lineTo(-5.22,1.15);
    const g=new THREE.ExtrudeGeometry(s,{depth:2.3,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:2,curveSegments:6});g.rotateY(-Math.PI/2);g.translate(1.15,0,0);
-   const m=new THREE.Mesh(g,paint);t.add(m);}
+   if(!opt.door){const m=new THREE.Mesh(g,paint);t.add(m);}
+   else{// hollow cab: the side caps are rebuilt, the driver side gets a real door opening
+     const m=new THREE.Mesh(g,[new THREE.MeshBasicMaterial({visible:false}),paint]);t.add(m);
+     const capM=paint.clone();capM.side=THREE.DoubleSide;
+     const right=new THREE.ShapeGeometry(s,6);right.rotateY(-Math.PI/2);right.translate(1.21,0,0);t.add(new THREE.Mesh(right,capM));
+     const s2=new THREE.Shape(s.getPoints(6));const hole=new THREE.Path();hole.moveTo(-5.08,1.17);hole.lineTo(-3.9,1.17);hole.lineTo(-3.9,3.02);hole.lineTo(-5.08,3.02);hole.lineTo(-5.08,1.17);s2.holes.push(hole);
+     const left=new THREE.ShapeGeometry(s2,6);left.rotateY(-Math.PI/2);left.translate(-1.21,0,0);t.add(new THREE.Mesh(left,capM));
+     // door jamb (dark rubber seal around the opening) and a grab handle beside it
+     for(const [w,h,d,y,z] of [[.14,.04,1.2,1.17,-4.49],[.14,.04,1.2,3.02,-4.49],[.14,1.86,.04,2.1,-5.08],[.14,1.86,.04,2.1,-3.9]])B(w,h,d,blk,-1.16,y,z);
+     {const gh=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.9,8),chrome);gh.position.set(-1.25,2.1,-3.8);t.add(gh);}}}
   // windscreen (follows the slope), side windows, sleeper windows
   {const wg=new THREE.PlaneGeometry(2.22,1.08);wg.rotateX(-.135);wg.rotateY(Math.PI);const ws=new THREE.Mesh(wg,glass);ws.position.set(0,2.52,-5.28);t.add(ws);}
   for(const s of [-1,1]){if(s>0||!opt.door){const sw=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.92),glass);sw.position.set(s*1.215,2.55,-4.5);sw.rotation.y=s*Math.PI/2;t.add(sw);}
@@ -2130,11 +2176,12 @@ function cutDutch(L,dt,h){const C=L.cut,K=R.cut,P=L.p,i=dlg.i,SC=K.SC;let snap=f
     else if(i>=8){const T=K.truck;T.updateMatrixWorld(true);const LW2=(x,y,z)=>{const v=T.localToWorld(new THREE.Vector3(x,y,z));v.y-=gy;return v;},o=LW2(0,0,0),fx=LW2(1,0,0).sub(o),inA=Math.atan2(fx.z,fx.x);
       const base=LW2(-1.85,0,-4.45),tq=C.t-1.0-k*2.3;
       if(tq<0){walkTo(k,base.x,base.z,2.4);}
-      else{const u=Math.min(1,tq/1.7),e=u*u*(3-2*u);const a=LW2(-1.85,0,-4.45),b=LW2(-.85,1.25,-4.45);
-        C.pos[k]=[a.x+(b.x-a.x)*e,a.z+(b.z-a.z)*e];animFig(f,C.pos[k][0],C.pos[k][1],inA,dt);
-        const st=Math.min(1,u*1.6),yy=(u<.3?.55*(u/.3):u<.6?.55+.37*((u-.3)/.3):.92+.33*((u-.6)/.4))*SC;f.position.y=Math.max(yy,0);
+      else{const u=Math.min(1,tq/2.2);const KX=[[0,-1.85],[.3,-1.33],[.55,-1.3],[.78,-1.2],[1,-.55]],KY=[[0,0],[.3,.55],[.55,.92],[.78,1.2],[1,1.2]];
+        const lx=keyfr(KX,u),ly=keyfr(KY,u),a=LW2(lx,0,-4.45);
+        C.pos[k]=[a.x,a.z];animFig(f,C.pos[k][0],C.pos[k][1],inA,dt);
+        const yy=ly*SC;f.position.y=Math.max(yy,0);f.rotation.z=-.25*Math.sin(Math.min(1,u/.8)*Math.PI);
         const ph=Math.sin(u*Math.PI*3);f.userData.legL.rotation.z=.9*Math.max(0,ph)+.1;f.userData.legR.rotation.z=.9*Math.max(0,-ph)+.1;f.userData.kneeL.rotation.z=-1.2*Math.max(0,ph);f.userData.kneeR.rotation.z=-1.2*Math.max(0,-ph);
-        f.userData.armR.rotation.set(0,0,2.2*(1-u*.6));f.userData.elR.rotation.set(0,0,.4);
+        f.userData.armR.rotation.set(0,0,2.3*(1-u*.5));f.userData.elR.rotation.set(0,0,.5);f.userData.armL.rotation.set(0,0,1.6*(1-u*.5));f.userData.elL.rotation.set(0,0,.6);
         if(u>=1)f.userData.inTruck=1;return;}}
     else if(C.st[k]===1){f.userData.ct+=dt;const ct=f.userData.ct,A=pa[0],Bp=pa[1],hd=Math.atan2(Bp[1]-A[1],Bp[0]-A[0]),fy=A[2];
       let x,z,y,c,lean;
@@ -2147,7 +2194,7 @@ function cutDutch(L,dt,h){const C=L.cut,K=R.cut,P=L.p,i=dlg.i,SC=K.SC;let snap=f
       if(d<.1&&C.st[k]===pa.length-1)face=Math.atan2(D.z-C.pos[k][1],D.x-C.pos[k][0]);}
     animFig(f,C.pos[k][0],C.pos[k][1],face,dt);});
   // Dutch: the door swings open and he steps out onto the porch
-  {const dr=K.truck.userData.door;if(dr){let o=0;if(i===8){const tEnd=1.0+2*2.3+1.7;o=C.t<.4?C.t/.4:C.t<tEnd?1:Math.max(0,1-(C.t-tEnd)/.6);if(C.t>tEnd+.9)C.boarded=1;}dr.rotation.y=-1.25*o;}}
+  {const dr=K.truck.userData.door;if(dr){let o=0;if(i===8){const tEnd=1.0+2*2.3+2.2;o=C.t<.4?C.t/.4:C.t<tEnd?1:Math.max(0,1-(C.t-tEnd)/.6);if(C.t>tEnd+.9)C.boarded=1;}dr.rotation.y=-1.25*o;}}
   const hg=K.house.userData.hinge;hg.rotation.y=i<2?0:i===2?Math.min(1,C.t/1.1)*1.45:1.45;
   K.dutch.visible=i>=2;if(i>=2){const q=C.dq||(C.dq=[K.Din.x,K.Din.z]);if(i>2&&snap){q[0]=D.x;q[1]=D.z;}if(i>2||C.t>.6){const ddx=D.x-q[0],dd=Math.abs(ddx);if(dd>.03)q[0]+=Math.sign(ddx)*Math.min(dd,1.5*SC*dt);}
     const arrived=Math.abs(D.x-q[0])<.05,tgt=i===6&&C.t>.6?[tp.x,tp.z]:C.pos[1];
