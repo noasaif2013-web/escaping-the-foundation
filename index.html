@@ -28,7 +28,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 </style>
 <h1 class="sr">Red Theft Cry 7. Chapter 1: Escaping the Foundation</h1>
 <div class="stage"><canvas id="g3" width="960" height="600" aria-hidden="true"></canvas><canvas id="c" width="960" height="600" tabindex="0" aria-label="Game screen"></canvas></div>
-<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="cities.js"></script><script src="buses.js"></script><script src="gamecars.js"></script><script src="airport.js"></script>
+<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="GLTFLoader.js"></script><script src="SkeletonUtils.js"></script><script src="people.js"></script><script src="cities.js"></script><script src="buses.js"></script><script src="gamecars.js"></script><script src="airport.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script>
 {
@@ -688,7 +688,7 @@ function updDlg(){
 function update(dt){
   if(scene==='splash'){if(Object.keys(pressed).length||mouse.clicked){initAudio();startOpening();}return;}
   if(scene==='opening'){openT+=dt;if(openCue===0&&openT>=41.55){openCue=1;sfx('bigshot');}if(openT>=OPEN_END||hit(' ')||hit('enter')||hit('escape')||mouse.clicked)endOpening();return;}
-  if(scene==='title'){if(hit('o')){startOpening();return;}for(let i=1;i<=6;i++)if(hit(String(i)))startLevel(i-1);
+  if(scene==='title'){if(!PEOPLE.ready&&!PEOPLE.failed){for(const k in pressed)delete pressed[k];mouse.clicked=false;return;}if(hit('o')){startOpening();return;}for(let i=1;i<=6;i++)if(hit(String(i)))startLevel(i-1);
     if(mouse.clicked)for(let i=0;i<titleRects.length;i++){const r=titleRects[i];if(mouse.x>r[0]&&mouse.x<r[0]+r[2]&&mouse.y>r[1]&&mouse.y<r[1]+r[3]){startLevel(i);return;}}
     if(hit('enter')||hit(' ')||mouse.clicked)newGame();return;}
   if(scene==='intro'){introT+=dt;
@@ -863,7 +863,48 @@ function noseGeo(){if(GEO.nose)return GEO.nose;const sh=new THREE.Shape();sh.mov
 function hairTex(c){const k='hair'+c;if(texCache[k])return texCache[k];return texCache[k]=cTex(128,128,(x,w,h)=>{x.fillStyle=c;x.fillRect(0,0,w,h);const r=seeded(c.length*7+3);
   for(let i=0;i<900;i++){const px=r()*w,py=r()*h;x.strokeStyle=r()<.5?'rgba(0,0,0,.28)':'rgba(255,255,255,.10)';x.lineWidth=.8;x.beginPath();x.moveTo(px,py);x.lineTo(px+(r()-.5)*3,py+4+r()*6);x.stroke();}});}
 const _fM={};function fmat(k,f){return _fM[k]||(_fM[k]=f());}
+/* ---------- real people: rigged avatar + motion capture, same API as the old figure() ---------- */
+const RPM_LIST=[];
+try{peopleLoad('',ok=>{console.log('people',ok);});}catch(e){console.error(e);PEOPLE.failed=true;}
+const RPM_MAP={legL:'LeftUpLeg',legR:'RightUpLeg',kneeL:'LeftLeg',kneeR:'RightLeg',armL:'LeftArm',armR:'RightArm',elL:'LeftForeArm',elR:'RightForeArm',head:'Head'};
+function rpmFigure(o){
+  const g=new THREE.Group(),P=rpmPerson(o);P.av.rotation.y=Math.PI/2;g.add(P.av);
+  const px={};for(const k in RPM_MAP){const d=new THREE.Object3D();px[k]=d;}
+  // things carried in a hand get parented to the real forearm (procedural convention: -y runs down to the hand)
+  for(const [k,b] of [['elR','RightForeArm'],['elL','LeftForeArm']]){const h=new THREE.Group();h.rotation.x=Math.PI;h.scale.setScalar(1);P.B[b].add(h);px[k].add=function(...a){h.add(...a);return this;};px[k].remove=function(...a){h.remove(...a);return this;};}
+  const gun=o.weapon==='mp5'?makeMP5():makeM4(false);gun.position.set(.3,1.3,.12);g.add(gun);gun.visible=false;
+  const blob=blobShadow();g.add(blob);
+  g.userData=Object.assign({gun,blob,ph:Math.random()*6,lx:null,lz:null,face:0,rpm:P},px);
+  g.scale.setScalar(o.scale||o.h||(.95+Math.random()*.08));
+  RPM_LIST.push(g);return g;
+}
+function rpmAnim(m,x,z,ang,dt,armed){
+  const u=m.userData,P=u.rpm,sc=m.scale.x||1,dd=u.lx==null?0:Math.hypot(x-u.lx,z-u.lz),sp=dd/Math.max(dt,1e-3);
+  if(ang==null){if(u.lx!=null&&sp>.3)u.face=Math.atan2(z-u.lz,x-u.lx);ang=u.face;}
+  u.lx=x;u.lz=z;const vr=Math.min(sp/sc,8);u.vs=(u.vs||0)+(vr-(u.vs||0))*Math.min(1,dt*8);const v=u.vs;
+  const amp=clamp(v/.7,0,1),run=clamp((v-2.3)/1.3,0,1);
+  P.A.idle.setEffectiveWeight(1-amp);P.A.walk.setEffectiveWeight(amp*(1-run));P.A.run.setEffectiveWeight(amp*run);
+  P.A.walk.timeScale=clamp(v/1.35,.55,1.9);P.A.run.timeScale=clamp(v/3.6,.7,1.6);
+  for(const k in RPM_MAP)u[k].rotation.set(0,0,0);
+  if(armed){u.armL.rotation.set(-.45,0,1.2);u.elL.rotation.set(0,0,.5);u.armR.rotation.set(.2,0,.95);u.elR.rotation.set(0,0,.95);u.gun.visible=true;}else u.gun.visible=false;
+  m.position.set(x,0,z);m.rotation.set(0,-ang,0);
+}
+const _rq=new THREE.Quaternion(),_rf=new THREE.Quaternion(),_rw=new THREE.Quaternion(),_rp=new THREE.Quaternion(),_re=new THREE.Euler();
+function rpmTick(dt,cam){
+  for(let i=RPM_LIST.length-1;i>=0;i--){const g=RPM_LIST[i];let r=g,vis=true;while(r.parent){if(!r.visible){vis=false;break;}r=r.parent;}
+    if(!r.isScene){if(!g.parent)RPM_LIST.splice(i,1);continue;}if(!vis||!g.visible)continue;
+    const u=g.userData,P=u.rpm;if(cam&&g.position.distanceToSquared(cam.position)>140*140&&R.frame%4)continue;
+    P.mixer.update(dt);
+    let any=false;for(const k in RPM_MAP){const e=u[k].rotation;if(e.x||e.y||e.z){any=true;break;}}
+    if(!any)continue;
+    g.updateMatrixWorld(true);g.getWorldQuaternion(_rf);
+    for(const k of ['legL','legR','kneeL','kneeR','armL','armR','elL','elR','head']){const e=u[k].rotation;if(!(e.x||e.y||e.z))continue;
+      const b=P.B[RPM_MAP[k]];b.parent.updateWorldMatrix(true,false);b.getWorldQuaternion(_rw);b.parent.getWorldQuaternion(_rp);
+      _rq.setFromEuler(_re.set(e.x,e.y,e.z));const q=_rf.clone().multiply(_rq).multiply(_rf.clone().invert());
+      _rw.premultiply(q);b.quaternion.copy(_rp.invert().multiply(_rw));b.updateMatrixWorld(true);}}
+}
 function figure(o){
+  if(PEOPLE.ready&&!o.monster&&!o.oldman&&!o.plague&&!o.robe&&!o.goo&&!o.zombie)return rpmFigure(o);
   const g=new THREE.Group(),S=o.thin?.72:(o.monster||o.goo||o.zombie?1.06:1.15),col=c=>new THREE.Color(c).getHex(),B=o.build==='heavy'?1.16:o.build==='slim'?.92:o.build==='broad'?1.08:1;
   const skinC=o.skin||'#d6a882',lin=c=>new THREE.Color(c).convertSRGBToLinear().getHex(),skin=fmat('sk'+skinC+(o.goo?'g':''),()=>mstd(lin(skinC),{roughness:o.goo?.22:.52,metalness:o.goo?.25:0}));
   const cm=(c,opt)=>mstd(0xffffff,{map:clothTex(c,Object.assign({blood:o.blood},opt||{})),roughness:.92});
@@ -981,6 +1022,7 @@ const GAIT={hipW:[[0,24],[.12,21],[.3,8],[.5,-9],[.6,-5],[.72,12],[.86,27],[1,24
   hipR:[[0,32],[.18,8],[.38,-18],[.5,-8],[.7,30],[.85,46],[1,32]],kneeR:[[0,22],[.14,38],[.32,16],[.48,55],[.66,112],[.84,58],[1,22]]};
 function gk(k,p){p=((p%1)+1)%1;for(let i=1;i<k.length;i++)if(p<=k[i][0]){const a=k[i-1],b=k[i],t=(p-a[0])/(b[0]-a[0]),e=.5-.5*Math.cos(t*Math.PI);return (a[1]+(b[1]-a[1])*e)*Math.PI/180;}return k[0][1]*Math.PI/180;}
 function animFig(m,x,z,ang,dt,armed){
+  if(m.userData.rpm)return rpmAnim(m,x,z,ang,dt,armed);
   const u=m.userData,sc=m.scale.x||1,dd=u.lx==null?0:Math.hypot(x-u.lx,z-u.lz),sp=dd/Math.max(dt,1e-3);
   if(ang==null){if(u.lx!=null&&sp>.3)u.face=Math.atan2(z-u.lz,x-u.lx);ang=u.face;}
   u.lx=x;u.lz=z;
@@ -2589,6 +2631,7 @@ function render3D(dt){
   if(R.for!==L){if(want==='top')buildTop(L);else if(want==='heli')buildHeli(L);else buildDrive(L);}
   R.frame++;
   if(want==='top')syncTop(L,dt);else if(want==='heli')syncHeli(L,dt);else syncDrive(L,dt);
+  rpmTick(dt,R.cam);
   R.renderer.render(R.scene,R.cam);
 }
 function drawLabels(){
@@ -2676,7 +2719,7 @@ function drawTitle(){
   if(!texCache.tl){const c=document.createElement('canvas');c.width=c.height=128;drawSCP(c.getContext('2d'),64,64,58,'#e9ecef',null);texCache.tl=c;}ctx.globalAlpha=.85;ctx.drawImage(texCache.tl,W/2-36,44,72,72);ctx.globalAlpha=1;
   drawDistressed(logoImg(),W/2,248,.68,1,Math.random()<.03?.6:0);
   txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,382,'600 15px Inter,sans-serif','#ff8a8a','center');
-  txt('PRESS ENTER TO START',W/2,420,'400 26px Anton,Oswald,sans-serif',pulse>.35?'#ffffff':'#9aa3ad','center');
+  txt(!PEOPLE.ready&&!PEOPLE.failed?'LOADING CHARACTERS...':'PRESS ENTER TO START',W/2,420,'400 26px Anton,Oswald,sans-serif',pulse>.35?'#ffffff':'#9aa3ad','center');
   txt('Mission select: click a mission or press 1 to 6   ·   O: watch the intro again',W/2,452,'500 14px Inter,sans-serif','#9aa3ad','center');
   {const oy=(H-600)/2,nm=['1  Lockdown','2  Massacre','3  The Tunnel','4  Solution Failing','5  Still Hope','6  Freedom'],bw=140,gp=8,x0=W/2-(nm.length*bw+(nm.length-1)*gp)/2;titleRects=[];nm.forEach((n,i)=>{const x=x0+i*(bw+gp),y=466,hv=mouse.x>x&&mouse.x<x+bw&&mouse.y>y+oy&&mouse.y<y+oy+30;ctx.fillStyle=hv?'rgba(215,31,26,.85)':'rgba(255,255,255,.08)';ctx.fillRect(x,y,bw,30);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.strokeRect(x+.5,y+.5,bw-1,29);txt(n,x+bw/2,y+20,'600 13px Inter,sans-serif','#fff','center');titleRects.push([x,y+oy,bw,30]);});}
   txt('Mouse: look around   ·   W A S D: move   ·   Shift + W: run   ·   Click: shoot   ·   E: use',W/2,520,'500 13px Inter,sans-serif','#9aa3ad','center');
