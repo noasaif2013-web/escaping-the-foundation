@@ -40,7 +40,9 @@ const T={
 /* ---------- merging builder ---------- */
 function Builder(){this.buckets=new Map();this.extra=[];}
 Builder.prototype.mat=function(key,make){if(!this.buckets.has(key))this.buckets.set(key,{m:make(),g:[]});return key;};
-Builder.prototype.add=function(geo,key,x,y,z,ry,rx,rz,sx,sy,sz){const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0,'YXZ')),new THREE.Vector3(sx||1,sy||1,sz||1));
+Builder.prototype.add=function(geo,key,x,y,z,ry,rx,rz,sx,sy,sz){if(this.coll&&(geo.type==='BoxGeometry'||geo.type==='CylinderGeometry')&&!rx&&!rz){const p=geo.parameters;let w,h,d;if(geo.type==='BoxGeometry'){w=p.width*(sx||1);h=p.height*(sy||1);d=p.depth*(sz||1);}else{w=d=2*Math.max(p.radiusTop,p.radiusBottom)*(sx||1);h=p.height*(sy||1);}
+  if(h>1.4&&y-h/2<1.6&&w>.25&&d>.25&&w<260&&d<260)this.coll.push([x,z,w/2,d/2,ry||0,y+h/2]);}
+  const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0,'YXZ')),new THREE.Vector3(sx||1,sy||1,sz||1));
   let g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);if(!g.attributes.uv){g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
   for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);this.buckets.get(key).g.push(g);};
 Builder.prototype.build=function(){const grp=new THREE.Group();for(const [k,b] of this.buckets){if(!b.g.length)continue;const merged=THREE.BufferGeometryUtils.mergeBufferGeometries(b.g,false);const mesh=new THREE.Mesh(merged,b.m);mesh.name=k;grp.add(mesh);}for(const e of this.extra)grp.add(e);return grp;};
@@ -67,7 +69,7 @@ const G={};
 function geoBox(){return G.box||(G.box=new THREE.BoxGeometry(1,1,1));}
 function tower(B,M,x,z,w,d,h,mat,tw,th,ry){B.add(boxUV(w,h,d,tw,th),mat,x,h/2,z,ry||0);return h;}
 function capRoof(B,M,x,y,z,w,d,ry){B.add(geoBox(),M.roof,x,y+.6,z,ry||0,0,0,w+.8,1.2,d+.8);}
-function road(B,M,x1,z1,x2,z2,wid,mat,y){const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const g=new THREE.PlaneGeometry(len,wid);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);if(mat===M.asphalt)uv.setXY(i,v,u*len/wid);else uv.setXY(i,u*len/8,v*wid/8);}
+const ROADS=[];function road(B,M,x1,z1,x2,z2,wid,mat,y){ROADS.push({x1,z1,x2,z2,w:wid,y:y||0,side:mat===M.sidewalk});const len=Math.hypot(x2-x1,z2-z1),a=Math.atan2(z2-z1,x2-x1);const g=new THREE.PlaneGeometry(len,wid);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);if(mat===M.asphalt)uv.setXY(i,v,u*len/wid);else uv.setXY(i,u*len/8,v*wid/8);}
   B.add(g,mat,(x1+x2)/2,y||.06,(z1+z2)/2,-a);}
 function ground(B,mat,x,z,w,d,y,rep){const g=new THREE.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/(rep||20),uv.getY(i)*d/(rep||20));B.add(g,mat,x,y||0,z);}
 function treeAt(B,M,x,z,s){B.add(G.trk||(G.trk=new THREE.CylinderGeometry(.25,.35,3,6)),M.trunk,x,1.5*s,z,0,0,0,s,s,s);B.add(G.crown||(G.crown=new THREE.SphereGeometry(2.4,8,6)),M.tree,x,4.2*s,z,0,0,0,s,s*1.1,s);}
@@ -147,7 +149,7 @@ function fountain(L){const g=new THREE.Group();const N=48,jets=[];const geo=new 
   g.userData.update=tt=>{const show=(tt%40);for(const [j,m,t,i] of jets){let h;if(show<12)h=20+60*Math.max(0,Math.sin(tt*2.2-t*9));else if(show<24)h=10+120*Math.abs(Math.sin(tt*1.3+i*.35));else if(show<34)h=(i%2?140:40)*(.6+.4*Math.sin(tt*3+t*6));else h=4;j.scale.set(1,h,1);m.position.y=h;m.scale.setScalar(2+h*.05);}};
   return g;}
 
-function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234);
+function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234);B.coll=[];
   B.mat('pole',()=>{const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,64);for(let j=-4;j<8;j++){x.fillStyle=j%2?'#c0392b':'#2a4fa0';x.beginPath();x.moveTo(0,j*10);x.lineTo(32,j*10+14);x.lineTo(32,j*10+19);x.lineTo(0,j*10+5);x.fill();}const t=new THREE.CanvasTexture(c);return new THREE.MeshStandardMaterial({map:t,emissive:0x222222});});
   const X0=-612,X1=612,Z0=-560,ZB=165;
   ground(B,M.grass,0,-230,1600,860,-.05,12);ground(B,M.sand,0,ZB+28,1500,46,.02,10);
@@ -201,7 +203,7 @@ function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234)
   {const zl=ST[ST.length-1]+7,zf=ZB-20;for(let ai=0;ai<AV.length-1;ai++){const bx0=AV[ai]+9,bx1=AV[ai+1]-9;if(250>bx0-10&&250<bx1+10){frontRow(bx0,240,zf,zf-zl-2,0,10);frontRow(262,bx1,zf,zf-zl-2,0,10);continue;}frontRow(bx0,bx1,zf,zf-zl-2,0,r()<.5?10:20);}}
   /* strips between the grid and the ring road */
   for(let si=0;si<ST.length-1;si++){const z0=ST[si]+8,z1=ST[si+1]-8;for(const [xa,face] of [[X0-32,Math.PI/2],[X1+32,-Math.PI/2]]){let z=z0;while(z<z1-5){const w=Math.min(8+r()*4,z1-z);const fx=Math.sin(face);storeFront(B,M,xa-fx*7.5,z+w/2,w-.4,15,face,r()<.5?0:7,r);z+=w;}}}
-  const upd=llTransit(B,M,r,busSt);const gg=B.build();const FT=fountain(MD);gg.add(FT);gg.userData.update=t=>{upd(t);FT.userData.update(t);};return gg;}
+  const upd=llTransit(B,M,r,busSt);const gg=B.build();gg.userData.coll=B.coll;gg.userData.lay={AV,ST,X0,X1,Z0,ZB,MZ,park,busSt};const FT=fountain(MD);gg.add(FT);gg.userData.update=t=>{upd(t);FT.userData.update(t);};return gg;}
 /* =========================== SAINT VALENTINE =========================== */
 function svDowntown(B,M,r,ox,oz,river){
   const X0=ox-60,X1=ox+330,Z0=oz-260,Z1=oz+230;const AV=[],ST=[];for(let x=X0;x<=X1;x+=60)AV.push(x);for(let z=Z0;z<=Z1;z+=54)ST.push(z);
@@ -445,5 +447,5 @@ function sheikhZayed(){const B=new Builder(),M=mats(B),r=rng(9090);const g0=new 
   suburb(560,-1150,7,6,[0+16,-1100+0,420,-1150]);suburb(300,-1920,8,6,[300,-1800,555,-1640]);suburb(-420,-880,6,5,[-290,-880,-58,-880]);
   const grp=B.build();grp.name='libertyRoad';return grp;}
 
-return {losLiberty,saintValentine,island,sheikhZayed,SV_OFF,Builder,T};
+return {losLiberty,saintValentine,island,sheikhZayed,SV_OFF,Builder,T,ROADS};
 })();
