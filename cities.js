@@ -41,7 +41,7 @@ const T={
 function Builder(){this.buckets=new Map();this.extra=[];}
 Builder.prototype.mat=function(key,make){if(!this.buckets.has(key))this.buckets.set(key,{m:make(),g:[]});return key;};
 Builder.prototype.add=function(geo,key,x,y,z,ry,rx,rz,sx,sy,sz){if(this.coll&&(geo.type==='BoxGeometry'||geo.type==='CylinderGeometry')&&!rx&&!rz){const p=geo.parameters;let w,h,d;if(geo.type==='BoxGeometry'){w=p.width*(sx||1);h=p.height*(sy||1);d=p.depth*(sz||1);}else{w=d=2*Math.max(p.radiusTop,p.radiusBottom)*(sx||1);h=p.height*(sy||1);}
-  if(h>1.4&&y-h/2<1.6&&w>.25&&d>.25&&w<260&&d<260)this.coll.push([x,z,w/2,d/2,ry||0,y+h/2]);}
+  if(h>1.4&&w>.25&&d>.25&&w<260&&d<260){const bot=y-h/2;this.coll.push(bot<1.6?[x,z,w/2,d/2,ry||0,y+h/2]:[x,z,w/2,d/2,ry||0,y+h/2,bot]);}}
   const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0,'YXZ')),new THREE.Vector3(sx||1,sy||1,sz||1));
   let g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);if(!g.attributes.uv){g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));}
   for(const k of Object.keys(g.attributes))if(!['position','normal','uv'].includes(k))g.deleteAttribute(k);this.buckets.get(key).g.push(g);};
@@ -63,6 +63,9 @@ function mats(B){
   def('wood',{color:0x6a4a2e,roughness:.9});def('tree',{color:0x2f5a2c,roughness:1});def('trunk',{color:0x4a3322,roughness:1});def('palm',{color:0x3f7a3a,roughness:1});
   def('water',{color:0x2a6f9a,roughness:.08,metalness:.6});def('goldWater',{color:0x2f7f8c,roughness:.05,metalness:.55,emissive:0x2a1c05});def('chrome',{color:0xd8dde2,roughness:.15,metalness:.95});def('sailWhite',{color:0xf5f3ee,roughness:.45,metalness:.1});
   def('rail',{color:0x5a5f66,roughness:.5,metalness:.7});def('train',{color:0xc9ccd0,roughness:.4,metalness:.6});def('glowWarm',{color:0xffd28a,emissive:0xffb85a,emissiveIntensity:.9});
+  /* real-world facade scale: the textures were tiled every 4 m, which made floors ~1.3 m tall. Floors are now ~3.6 m, window bays 1.5-2.6 m */
+  const RS={glassBlue:[.625,.139],glassTeal:[.333,.139],glassSilver:[.333,.139],blackGlass:[.44,.139],hancock:[.333,.035],white:[.37,.278],deco:[.385,.37],decoDark:[.385,.37],brick:[.385,.286],brown:[.51,.38],terracotta:[.333,.286]};
+  for(const k in RS)if(M[k]&&M[k].map)M[k].map.repeat.set(RS[k][0],RS[k][1]);
   return M;}
 /* ---------- primitives ---------- */
 const G={};
