@@ -156,7 +156,7 @@ function losLiberty(opt){opt=opt||{};const B=new Builder(),M=mats(B),r=rng(1234)
   if(opt.water!==false){const wg=new THREE.PlaneGeometry(2400,900);wg.rotateX(-Math.PI/2);B.add(wg,M.water,0,-.1,ZB+490);}
   const AV=[],ST=[];for(let x=X0;x<=X1;x+=68)AV.push(x);for(let z=Z0;z<=ZB-10;z+=52)ST.push(z);
   ground(B,M.sidewalk,0,(Z0-50+ZB-11)/2,X1-X0+100,ZB-11-Z0+60,.05,8);
-  for(const x of AV){if(x>MZ.x0&&x<MZ.x1){road(B,M,x,Z0,x,MZ.z0,14,M.asphalt,.12);}else road(B,M,x,Z0,x,ST[ST.length-1],14,M.asphalt,.12);}for(const z of ST){if(z>MZ.z0&&z<MZ.z1){road(B,M,X0,z,MZ.x0,z,12,M.asphalt,.16);road(B,M,MZ.x1,z,X1,z,12,M.asphalt,.16);}else road(B,M,X0,z,X1,z,12,M.asphalt,.16);}
+  for(const x of AV){if(x>MZ.x0&&x<MZ.x1){road(B,M,x,Z0-40,x,MZ.z0,14,M.asphalt,.12);}else road(B,M,x,Z0-40,x,ST[ST.length-1],14,M.asphalt,.12);}for(const z of ST){if(z>MZ.z0&&z<MZ.z1){road(B,M,X0,z,MZ.x0,z,12,M.asphalt,.16);road(B,M,MZ.x1,z,X1,z,12,M.asphalt,.16);}else road(B,M,X0,z,X1,z,12,M.asphalt,.16);}
   road(B,M,X0-60,ZB,X1+60,ZB,22,M.asphalt,.2);road(B,M,X0-40,Z0-40,X1+40,Z0-40,20,M.asphalt,.2);road(B,M,X0-40,Z0-50,X0-40,ZB-11,20,M.asphalt,.24);road(B,M,X1+40,Z0-50,X1+40,ZB-11,20,M.asphalt,.24);
   for(const x of AV)road(B,M,x,ST[ST.length-1],x,ZB-11,14,M.asphalt,.12);const MD=mallDistrict(B,M,r);
   for(const z of ST){road(B,M,X0-40,z,X0-7,z,12,M.asphalt,.18);road(B,M,X1+7,z,X1+40,z,12,M.asphalt,.18);}
