@@ -350,9 +350,9 @@ function llTransit(B,M,r,bus){const Y=13,movers=[];const grp=new THREE.Group();
   addTrain(coast,false,5,300,1,-2.2,16,17);addTrain(coast,false,5,1100,-1,2.2,16,17);
   /* buses: circle the blocks around the bus station */
   const broute=cornerPath([[-408,-404],[-136,-404],[-136,-248],[-408,-248]],7,.35,true);const BL=broute.getLength();
-  for(let k=0;k<4;k++){const c=makeCar(bm,12,3.1,2.6,false);grp.add(c);movers.push({path:broute,closed:true,cars:[c],s0:k*BL/4,dir:1,off:3,spd:9,len:12});}
+  for(let k=0;k<4;k++){const c=makeCar(bm,12,3.1,2.6,false);c.userData.oldBus=1;grp.add(c);movers.push({path:broute,closed:true,cars:[c],s0:k*BL/4,dir:1,off:3,spd:9,len:12});}
   /* parked buses in the bays */
-  for(let i=0;i<5;i++){const c=makeCar(bm,12,3.1,2.6,false);c.position.set(bus.cx-bus.w/2+9+i*(bus.w-16)/4,.3,bus.cz+2);c.rotation.y=Math.PI/2+.5;grp.add(c);}
+  for(let i=0;i<5;i++){const c=makeCar(bm,12,3.1,2.6,false);c.userData.oldBus=2;c.position.set(bus.cx-bus.w/2+9+i*(bus.w-16)/4,.3,bus.cz+2);c.rotation.y=Math.PI/2+.5;grp.add(c);}
   B.extra.push(grp);
   return function(t){for(const m of movers){const L=m.path.getLength();let s=m.s0+m.dir*m.spd*t;let dir=m.dir;
       if(!m.closed){const span=L-m.len*m.cars.length-20,ph=((s%(2*span))+2*span)%(2*span);dir=ph<span?1:-1;s=dir>0?ph+m.len*m.cars.length+10:2*span-ph+10;}
