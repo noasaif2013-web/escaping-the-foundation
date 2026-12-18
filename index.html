@@ -3049,6 +3049,7 @@ requestAnimationFrame(frame);
 
 
 
+
 /*CH2-BEGIN*/
 /* ====================================================================
    CHAPTER 2 — LIBERTY CITY  ·  core: world, terrain, collisions, player, camera
@@ -3071,9 +3072,9 @@ function c2Raw(x,z){if(z>-640)return 0;const k=clamp((-640-z)/260,0,1),ks=k*k*(3
   const m=clamp((-1850-z)/500,0,1);h+=m*m*(120+60*Math.sin(x*.004)*Math.cos(z*.0035)+28*Math.sin(x*.011+z*.009))*clamp(Math.abs(x-c2RoadX(z))/90,.35,1);
   h+=Math.max(0,Math.abs(x)-900)*.4;return Math.max(h,-2);}
 function GH(x,z){if(z>-640)return .14;let h=c2Raw(x,z);
-  const rx=c2RoadX(z),dr=Math.abs(x-rx);const ry=c2Raw(rx,z)*.55;if(dr<26){const t=clamp((dr-9)/17,0,1);h=ry+(h-ry)*t*t*(3-2*t);}
+  const rx=c2RoadX(z),dr=Math.abs(x-rx);const ry=c2Raw(rx,z)*.55;if(dr<38){const t=clamp((dr-12)/26,0,1);h=ry+(h-ry)*t*t*(3-2*t);}
   for(const P of [PL.prison,PL.camp]){const d=Math.hypot(x-P.x,z-P.z),R0=P===PL.prison?120:45;if(d<R0+60){const py=c2Raw(P.x,P.z)*.4,t=clamp((d-R0)/60,0,1);h=py+(h-py)*t*t*(3-2*t);}}
-  {const ax=(PL.prison.x+0)/2;if(z<-1440&&z>-1480&&x>0&&x<PL.prison.x){const ry2=c2Raw(0,-1460)*.55,py=c2Raw(PL.prison.x,PL.prison.z)*.4;h=ry2+(py-ry2)*(x/PL.prison.x);}}
+  {const ax=(PL.prison.x+0)/2;if(z<-1432&&z>-1488&&x>-12&&x<PL.prison.x){const ry2=c2Raw(0,-1460)*.55,py=c2Raw(PL.prison.x,PL.prison.z)*.4;h=ry2+(py-ry2)*(x/PL.prison.x);}}
   return h;}
 /* --- collision: rotated boxes from the city builder + our own --- */
 const COL={cells:new Map(),list:[],S:16};
@@ -3102,7 +3103,11 @@ function c2text(lines,o){o=o||{};const c=document.createElement('canvas');c.widt
 function c2Terrain(){const g=new THREE.Group();
   const W0=3600,D0=2500,nx=180,nz=125,geo=new THREE.PlaneGeometry(W0,D0,nx,nz);geo.rotateX(-Math.PI/2);geo.translate(0,0,-640-D0/2);
   const P=geo.attributes.position,col=new Float32Array(P.count*3),cg=new THREE.Color(),grass=new THREE.Color('#5d6e3a').convertSRGBToLinear(),dry=new THREE.Color('#8a7a52').convertSRGBToLinear(),rock=new THREE.Color('#77726a').convertSRGBToLinear(),snow=new THREE.Color('#e8ecef').convertSRGBToLinear();
-  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=GH(x,z);P.setY(i,h-.05);const sl=clamp((h-40)/90,0,1);cg.copy(grass).lerp(dry,.5+.5*Math.sin(x*.01+z*.013)).lerp(rock,sl);if(h>170)cg.lerp(snow,clamp((h-170)/40,0,1));col[i*3]=cg.r;col[i*3+1]=cg.g;col[i*3+2]=cg.b;}
+  const dirt=new THREE.Color('#6b5a44').convertSRGBToLinear();
+  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),h=GH(x,z);let y=h-.05,rd=1e9;
+    if(z<-560&&z>-2300){const dr=Math.abs(x-c2RoadX(z));rd=dr;if(dr<34)y=Math.min(h,GH(c2RoadX(z),z))-.45;}
+    if(z<-1430&&z>-1490&&x>-14&&x<PL.prison.x-40){rd=Math.min(rd,Math.abs(z+1460));y=Math.min(y,GH(x,-1460)-.45);}
+    P.setY(i,y);const sl=clamp((h-40)/90,0,1);cg.copy(grass).lerp(dry,.5+.5*Math.sin(x*.01+z*.013)).lerp(rock,sl);if(rd<30)cg.lerp(dirt,clamp(1-(rd-10)/20,0,1)*.8);if(h>170)cg.lerp(snow,clamp((h-170)/40,0,1));col[i*3]=cg.r;col[i*3+1]=cg.g;col[i*3+2]=cg.b;}
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
   const gt=cTex(256,256,(x,w,h)=>{x.fillStyle='#bdbdbd';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=150+Math.random()*90|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(Math.random()*w,Math.random()*h,2,2);}},[180,125]);
   const t=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,map:gt}));t.receiveShadow=true;g.add(t);
@@ -3162,6 +3167,7 @@ function buildCity(L){
   C2.hemi=new THREE.HemisphereLight(0xdfeaff,0x5a5040,.9);sc.add(C2.hemi);
   const sun=new THREE.DirectionalLight(0xfff0d8,2.1);sun.position.set(80,140,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:400});sun.shadow.bias=-.0006;sc.add(sun);sc.add(sun.target);C2.sun=sun;
   R.renderer.shadowMap.enabled=true;R.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  CITY.ROADS.length=0;/* chapter 1 world also filled this list (Saint Valentine, island, extra Liberty) */
   const city=CITY.losLiberty();sc.add(city);C2.city=city;C2.lay=city.userData.lay;
   for(const b of city.userData.coll)colAdd(b[0],b[1],b[2],b[3],b[4],b[5]);c2PickHotel();
   city.traverse(o=>{if(o.isMesh){o.receiveShadow=true;}});
