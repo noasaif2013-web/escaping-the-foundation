@@ -28,7 +28,7 @@ html,body{height:100%;overflow:hidden;background:#000}
 </style>
 <h1 class="sr">Red Theft Cry 7. Chapter 1: Escaping the Foundation</h1>
 <div class="stage"><canvas id="g3" width="960" height="600" aria-hidden="true"></canvas><canvas id="c" width="960" height="600" tabindex="0" aria-label="Game screen"></canvas></div>
-<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="GLTFLoader.js"></script><script src="SkeletonUtils.js"></script><script src="people.js"></script><script src="cities.js"></script><script src="buses.js"></script><script src="gamecars.js"></script><script src="airport.js"></script><script src="weapons/weapons.js"></script><script src="interiors.js"></script>
+<script src="three.min.js"></script><script src="BufferGeometryUtils.js"></script><script src="GLTFLoader.js"></script><script src="SkeletonUtils.js"></script><script src="people/headrad.js"></script><script src="people.js"></script><script src="cities.js"></script><script src="buses.js"></script><script src="gamecars.js"></script><script src="airport.js"></script><script src="weapons/weapons.js"></script><script src="interiors.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');</script>
 <script>
 {
@@ -2731,16 +2731,22 @@ function drawTitle(){
   const g=ctx.createRadialGradient(480,260,20,480,300,620);g.addColorStop(0,'#1c0607');g.addColorStop(1,'#000');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const pulse=.5+.5*Math.sin(timeNow*2.4);ctx.fillStyle='rgba(215,31,26,'+(.03+.05*pulse)+')';ctx.fillRect(0,0,W,H);
   for(let i=0;i<60;i++){const y=(i*37+timeNow*20)%H;ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(0,y,W,1);}
-  ctx.save();ctx.translate(0,(H-600)/2);
-  if(!texCache.tl){const c=document.createElement('canvas');c.width=c.height=128;drawSCP(c.getContext('2d'),64,64,58,'#e9ecef',null);texCache.tl=c;}ctx.globalAlpha=.85;ctx.drawImage(texCache.tl,W/2-36,44,72,72);ctx.globalAlpha=1;
-  drawDistressed(logoImg(),W/2,248,.68,1,Math.random()<.03?.6:0);
-  txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,382,'600 15px Inter,sans-serif','#ff8a8a','center');
-  txt(!PEOPLE.ready&&!PEOPLE.failed?'LOADING CHARACTERS...':'PRESS ENTER TO START',W/2,420,'400 26px Anton,Oswald,sans-serif',pulse>.35?'#ffffff':'#9aa3ad','center');
-  txt('Mission select: click a mission or press 1 to 6   ·   O: watch the intro again',W/2,452,'500 14px Inter,sans-serif','#9aa3ad','center');
-  {const oy=(H-600)/2,nm=['1  Lockdown','2  Massacre','3  The Tunnel','4  Solution Failing','5  Still Hope','6  Freedom'],bw=140,gp=8,x0=W/2-(nm.length*bw+(nm.length-1)*gp)/2;titleRects=[];nm.forEach((n,i)=>{const x=x0+i*(bw+gp),y=466,hv=mouse.x>x&&mouse.x<x+bw&&mouse.y>y+oy&&mouse.y<y+oy+30;ctx.fillStyle=hv?'rgba(215,31,26,.85)':'rgba(255,255,255,.08)';ctx.fillRect(x,y,bw,30);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.strokeRect(x+.5,y+.5,bw-1,29);txt(n,x+bw/2,y+20,'600 13px Inter,sans-serif','#fff','center');titleRects.push([x,y+oy,bw,30]);});}
-  {const bw=330,bx=W/2-bw/2,by=488,oy=(H-600)/2;ctx.fillStyle='rgba(242,201,76,.12)';ctx.fillRect(bx,by-20,bw,30);ctx.strokeStyle='#f2c94c';ctx.lineWidth=1.5;ctx.strokeRect(bx,by-20,bw,30);txt('CHAPTER 2: LIBERTY CITY  (press C)',W/2,by,'700 15px Inter,sans-serif','#f2c94c','center');C2TR=[bx,by-20+oy,bw,30];}
-  txt('Mouse: look around   ·   W A S D: move   ·   Shift + W: run   ·   Click: shoot   ·   E: use',W/2,526,'500 13px Inter,sans-serif','#9aa3ad','center');
-  txt('Space: continue / skip   ·   R: retry   ·   M: sound   ·   V: voices   ·   Ctrl+F5 or L: lock mouse   ·   Esc: menu',W/2,544,'500 13px Inter,sans-serif','#6d7580','center');
+  const k=Math.min(1,(H-30)/580),oy=Math.max(4,(H-30-580*k)/2),SR=(x,y,w,h)=>[W/2+(x-W/2)*k,oy+y*k,w*k,h*k],IN=r=>mouse.x>r[0]&&mouse.x<r[0]+r[2]&&mouse.y>r[1]&&mouse.y<r[1]+r[3];
+  ctx.save();ctx.translate(W/2,oy);ctx.scale(k,k);ctx.translate(-W/2,0);
+  if(!texCache.tl){const c=document.createElement('canvas');c.width=c.height=128;drawSCP(c.getContext('2d'),64,64,58,'#e9ecef',null);texCache.tl=c;}ctx.globalAlpha=.85;ctx.drawImage(texCache.tl,W/2-30,10,60,60);ctx.globalAlpha=1;
+  drawDistressed(logoImg(),W/2,196,.56,1,Math.random()<.03?.6:0);
+  // ---- Chapter 1 block
+  txt('CHAPTER 1: ESCAPING THE FOUNDATION',W/2,326,'600 15px Inter,sans-serif','#ff8a8a','center');
+  txt(!PEOPLE.ready&&!PEOPLE.failed?'LOADING CHARACTERS...':'PRESS ENTER TO START',W/2,360,'400 26px Anton,Oswald,sans-serif',pulse>.35?'#ffffff':'#9aa3ad','center');
+  txt('Mission select: click a mission or press 1 to 6   ·   O: watch the intro again',W/2,388,'500 14px Inter,sans-serif','#9aa3ad','center');
+  {const nm=['1  Lockdown','2  Massacre','3  The Tunnel','4  Solution Failing','5  Still Hope','6  Freedom'],bw=140,gp=8,x0=W/2-(nm.length*bw+(nm.length-1)*gp)/2;titleRects=[];
+    nm.forEach((n,i)=>{const x=x0+i*(bw+gp),y=402,r=SR(x,y,bw,30),hv=IN(r);ctx.fillStyle=hv?'rgba(215,31,26,.85)':'rgba(255,255,255,.08)';ctx.fillRect(x,y,bw,30);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,bw-1,29);txt(n,x+bw/2,y+20,'600 13px Inter,sans-serif','#fff','center');titleRects.push(r);});}
+  // ---- divider
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(W/2-300,452,600,1);
+  // ---- Chapter 2 block
+  {const bw=330,bx=W/2-bw/2,y=470,r=SR(bx,y,bw,32),hv=IN(r);ctx.fillStyle=hv?'rgba(242,201,76,.32)':'rgba(242,201,76,.12)';ctx.fillRect(bx,y,bw,32);ctx.strokeStyle='#f2c94c';ctx.lineWidth=1.5;ctx.strokeRect(bx,y,bw,32);txt('CHAPTER 2: LIBERTY CITY  (press C)',W/2,y+21,'700 15px Inter,sans-serif','#f2c94c','center');C2TR=r;}
+  txt('Mouse: look around   ·   W A S D: move   ·   Shift + W: run   ·   Click: shoot   ·   E: use',W/2,540,'500 13px Inter,sans-serif','#9aa3ad','center');
+  txt('Space: continue / skip   ·   R: retry   ·   M: sound   ·   V: voices   ·   Ctrl+F5 or L: lock mouse   ·   Esc: menu',W/2,560,'500 13px Inter,sans-serif','#6d7580','center');
   ctx.restore();txt('Credits: SCP Wiki and SCP – Containment Breach (logo, SCPs, intercom, Alarm.ogg; CC BY-SA 3.0)  ·  Lockdown announcement: @scpalarm4251',W/2,H-14,'400 11px Inter,sans-serif','#7a828c','center');menuRects=[];
 }
 const SUBS=[[1.2,3.2,'','(Alarms. Muffled. Far away.)'],[3.6,5.8,'','Somewhere down the hall, people are screaming.'],[6.6,8.6,'Jack','...what is going on out there?'],[8.2,9.8,'','The cell door unlocks.'],[10,11.8,'Jack','Time to find out.']];

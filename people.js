@@ -82,9 +82,15 @@ function smoothRegion(g,mask,iters){g=g;const P=g.attributes.position,I=g.index.
 /* shrink-wrapped head piece: rays from the skull centre hit the real head surface, the piece sits 'off' metres above it */
 function headHit(x,y,z,off){const tm=PEOPLE._tm||(PEOPLE._tm=new THREE.Mesh(PEOPLE.head.geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})));tm.updateMatrixWorld(true);
   const C=new THREE.Vector3(0,1.715,.018),d=new THREE.Vector3(x,y,z).sub(C).normalize(),rc=new THREE.Raycaster(C,d),h=rc.intersectObject(tm,false);const r=h.length?h[h.length-1].distance:.1;return {p:C.clone().addScaledVector(d,r+(off||0)),n:d};}
+/* head radius per sphere direction: raycast once per sphere size, reuse for every cap/hair (baked table in HEADRAD when present) */
+function headRad(sg,tm){const P=sg.attributes.position,key=P.count;PEOPLE._rad=PEOPLE._rad||{};if(PEOPLE._rad[key])return PEOPLE._rad[key];
+  if(typeof HEADRAD!=='undefined'&&HEADRAD[key]){const b=atob(HEADRAD[key]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const a=new Float32Array(u.buffer);if(a.length===key)return PEOPLE._rad[key]=a;}
+  const C=new THREE.Vector3(0,1.715,.018),rc=new THREE.Raycaster(),d=new THREE.Vector3(),a=new Float32Array(key);
+  for(let i=0;i<key;i++){d.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();rc.set(C,d);const h=rc.intersectObject(tm,false);a[i]=h.length?h[h.length-1].distance:.1;}
+  return PEOPLE._rad[key]=a;}
 function fitCap(off,keep,clampY,rmax){const head=PEOPLE.head,tm=new THREE.Mesh(head.geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));tm.updateMatrixWorld(true);
-  const C=new THREE.Vector3(0,1.715,.018),sg=new THREE.SphereGeometry(1,72,48),P=sg.attributes.position,rc=new THREE.Raycaster(),d=new THREE.Vector3(),pos=[];
-  for(let i=0;i<P.count;i++){d.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();rc.set(C,d);const h=rc.intersectObject(tm,false);let r=h.length?h[h.length-1].distance:.1;r=Math.min(Math.max(r,.06),(rmax&&d.y<.5)?rmax:.14);
+  const C=new THREE.Vector3(0,1.715,.018),sg=new THREE.SphereGeometry(1,72,48),P=sg.attributes.position,d=new THREE.Vector3(),RAD=headRad(sg,tm);
+  for(let i=0;i<P.count;i++){d.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();let r=RAD[i];r=Math.min(Math.max(r,.06),(rmax&&d.y<.5)?rmax:.14);
     const q0=C.clone().addScaledVector(d,r),o2=typeof off==='function'?off(q0.x,q0.y,q0.z):off,q=q0.addScaledVector(d,o2);P.setXYZ(i,q.x,q.y,q.z);}
   if(clampY){keep=(x,y,z)=>y>clampY(x,z)-.035;}
   const I=sg.index.array,out=[];for(let i=0;i<I.length;i+=3){let ok=true;for(let j=0;j<3;j++){const v=I[i+j];if(!keep(P.getX(v),P.getY(v),P.getZ(v)))ok=false;}if(ok)out.push(I[i],I[i+1],I[i+2]);}
@@ -94,8 +100,8 @@ function fitCap(off,keep,clampY,rmax){const head=PEOPLE.head,tm=new THREE.Mesh(h
   sg.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));sg.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return sg;}
 /* hair that grows out of the scalp: thickness tapers to nothing at the hairline and the colour fades into the skin there */
 function hairCap(offFn,lineFn){const head=PEOPLE.head,tm=new THREE.Mesh(head.geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));tm.updateMatrixWorld(true);
-  const C=new THREE.Vector3(0,1.715,.018),sg=new THREE.SphereGeometry(1,96,64),P=sg.attributes.position,rc=new THREE.Raycaster(),d=new THREE.Vector3(),n=P.count,edge=new Float32Array(n),base=new Float32Array(n);
-  for(let i=0;i<n;i++){d.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();rc.set(C,d);const h=rc.intersectObject(tm,false);let r=h.length?h[h.length-1].distance:.1;r=Math.min(Math.max(r,.06),d.y<.5?.116:.14);
+  const C=new THREE.Vector3(0,1.715,.018),sg=new THREE.SphereGeometry(1,96,64),P=sg.attributes.position,d=new THREE.Vector3(),n=P.count,edge=new Float32Array(n),base=new Float32Array(n),RAD=headRad(sg,tm);
+  for(let i=0;i<n;i++){d.set(P.getX(i),P.getY(i),P.getZ(i)).normalize();let r=RAD[i];r=Math.min(Math.max(r,.06),d.y<.5?.116:.14);
     const q0=C.clone().addScaledVector(d,r),cy=lineFn(q0.x,q0.z),e=(q0.y-cy)/.011,nz=.35*Math.sin(q0.x*95+q0.z*40)*Math.sin(q0.z*120+q0.x*30)+.15*Math.sin(q0.x*310)*Math.sin(q0.z*290),t=_cl(e+nz),sm=t*t*(3-2*t);
     base[i]=q0.y-cy;edge[i]=sm;const th=Math.max(.0007,offFn(q0.x,q0.y,q0.z)*_cl(e*.45));const q=q0.addScaledVector(d,th);P.setXYZ(i,q.x,q.y,q.z);}
   const I=sg.index.array,out=[];for(let i=0;i<I.length;i+=3){if(Math.max(edge[I[i]],edge[I[i+1]],edge[I[i+2]])>.02)out.push(I[i],I[i+1],I[i+2]);}
